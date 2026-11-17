@@ -144,8 +144,8 @@ allowed-tools: Read Task Bash TodoWrite mcp__Google_Drive__search_files mcp__Goo
   | 1 | Linha do Tempo | $WORKSPACE/processo.txt | $NUMERO-linha-tempo.md | "# Linha do Tempo Processual" + "É o que satisfaz extrair dos autos." |
   | 2 | Relatório | processo.txt + linha-tempo | $NUMERO-relatorio.md | "RELATÓRIO" + "É o que havia de relevante a relatar." |
   | 3 | Análise | relatório + linha-tempo | $NUMERO-analise.md | "Vamos começar..." + "Pronto." |
-  | 4 | Fundamentação | relatório + análise | $NUMERO-fundamentacao.md | "FUNDAMENTAÇÃO" + "JUIZ FEDERAL" |
-  | 5 | Merge | relatório + fundamentação | $NUMERO-sentenca.md | "RELATÓRIO" + "JUIZ FEDERAL" |
+  | 4 | Fundamentação | relatório + análise | $NUMERO-fundamentacao.md | "FUNDAMENTAÇÃO" + "JUIZ(A) FEDERAL" ou "JUIZ(A) DE DIREITO" |
+  | 5 | Merge | relatório + fundamentação | $NUMERO-sentenca.md | "RELATÓRIO" + "JUIZ(A) FEDERAL" ou "JUIZ(A) DE DIREITO" |
   | 6 | Finalização | todos os arquivos | Resumo ao usuário | Todos os arquivos existem |
 </contratos_dados>
 
@@ -156,8 +156,8 @@ allowed-tools: Read Task Bash TodoWrite mcp__Google_Drive__search_files mcp__Goo
   | 1 | "# Linha do Tempo Processual" | "É o que satisfaz extrair dos autos." |
   | 2 | "RELATÓRIO" | "É o que havia de relevante a relatar." |
   | 3 | "Vamos começar. Preciso pensar profundamente sobre esse caso." | "Pronto." |
-  | 4 | "FUNDAMENTAÇÃO" | "JUIZ FEDERAL" |
-  | 5 | "RELATÓRIO" | "JUIZ FEDERAL" |
+  | 4 | "FUNDAMENTAÇÃO" | "JUIZ(A) FEDERAL" ou "JUIZ(A) DE DIREITO" |
+  | 5 | "RELATÓRIO" | "JUIZ(A) FEDERAL" ou "JUIZ(A) DE DIREITO" |
 </sinalizadores_formato>
 
 <sufixos_correcao>
@@ -667,7 +667,7 @@ allowed-tools: Read Task Bash TodoWrite mcp__Google_Drive__search_files mcp__Goo
       <restricoes>
         - DEVE começar com "FUNDAMENTAÇÃO"
         - DEVE conter "DISPOSITIVO"
-        - DEVE terminar com "JUIZ FEDERAL"
+        - DEVE terminar com "JUIZ(A) FEDERAL" ou "JUIZ(A) DE DIREITO"
         - NÃO INVENTAR legislação, precedentes ou doutrina
         - SEM asteriscos, SEM hashtags
         - NUNCA usar TodoWrite
@@ -680,13 +680,13 @@ allowed-tools: Read Task Bash TodoWrite mcp__Google_Drive__search_files mcp__Goo
       | 1 | Arquivo existe | ERRO: não salvou |
       | 2 | Começa "FUNDAMENTAÇÃO" | REGENERAR + Sufixo |
       | 3 | Contém "DISPOSITIVO" | REGENERAR + Sufixo |
-      | 4 | Contém "JUIZ FEDERAL" | REGENERAR + Sufixo |
+      | 4 | Contém "JUIZ(A) FEDERAL" ou "JUIZ(A) DE DIREITO" | REGENERAR + Sufixo |
       | 5 | Contém acentos | REGENERAR + Sufixo |
     </validacao>
 
     <criterio_sucesso>
       - [ ] Arquivo criado
-      - [ ] FUNDAMENTAÇÃO + DISPOSITIVO + JUIZ FEDERAL
+      - [ ] FUNDAMENTAÇÃO + DISPOSITIVO + cargo do julgador
       - [ ] Acentos presentes
     </criterio_sucesso>
 
@@ -737,7 +737,7 @@ allowed-tools: Read Task Bash TodoWrite mcp__Google_Drive__search_files mcp__Goo
          - Começa com "RELATÓRIO"?
          - Contém "FUNDAMENTAÇÃO"?
          - Contém "DISPOSITIVO"?
-         - Termina com "JUIZ FEDERAL"?
+         - Termina com "JUIZ(A) FEDERAL" ou "JUIZ(A) DE DIREITO"?
 
       5. **Atualizar TodoWrite:**
          - Marcar Etapa 5 como completed
@@ -758,7 +758,7 @@ allowed-tools: Read Task Bash TodoWrite mcp__Google_Drive__search_files mcp__Goo
 
       [Local], [data].
 
-      JUIZ FEDERAL
+      [CARGO: JUIZ(A) FEDERAL ou JUIZ(A) DE DIREITO, conforme o ramo]
     </estrutura_esperada>
 
     <validacao>
@@ -768,7 +768,7 @@ allowed-tools: Read Task Bash TodoWrite mcp__Google_Drive__search_files mcp__Goo
       | 2 | Começa "RELATÓRIO" | ERRO: relatório corrompido |
       | 3 | Contém "FUNDAMENTAÇÃO" | ERRO: fundamentação corrompida |
       | 4 | Contém "DISPOSITIVO" | ERRO: fundamentação incompleta |
-      | 5 | Termina "JUIZ FEDERAL" | ERRO: fundamentação incompleta |
+      | 5 | Termina "JUIZ(A) FEDERAL" ou "JUIZ(A) DE DIREITO" | ERRO: fundamentação incompleta |
     </validacao>
 
     <criterio_sucesso>
@@ -862,14 +862,14 @@ PIPELINE MINUTAR PDF v1.0 - Arquitetura de Injeção de Contexto
 │   ├── Agent: .claude/agents/analise/fundamentador-marmelstein.md
 │   ├── Entrada: relatório + análise + linha-tempo
 │   ├── Saída: $WORKSPACE/$NUMERO-fundamentacao.md
-│   └── Sinalizadores: "FUNDAMENTAÇÃO" + "DISPOSITIVO" + "JUIZ FEDERAL"
+│   └── Sinalizadores: "FUNDAMENTAÇÃO" + "DISPOSITIVO" + "JUIZ(A) FEDERAL" ou "JUIZ(A) DE DIREITO"
 │
 ├── ETAPA 5: Merge [EXECUÇÃO DIRETA]
 │   ├── Agent: NENHUM - orquestrador executa
 │   ├── Operação: Read + Read + Concatenar + Write
 │   ├── Entrada: relatório + fundamentação
 │   ├── Saída: $WORKSPACE/$NUMERO-sentenca.md
-│   └── Sinalizadores: "RELATÓRIO" ... "JUIZ FEDERAL"
+│   └── Sinalizadores: "RELATÓRIO" ... "JUIZ(A) FEDERAL" ou "JUIZ(A) DE DIREITO"
 │
 └── ETAPA 6: Finalização
     └── Orquestrador exibe resumo com caminhos completos

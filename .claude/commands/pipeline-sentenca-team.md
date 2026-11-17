@@ -149,8 +149,8 @@ allowed-tools: Read Task Bash TodoWrite Glob mcp__Google_Drive__search_files mcp
   | 2.5 | "# Relatório de Pesquisa" | "Pesquisa ... concluída." |
   | 3 | "Vamos começar. Preciso pensar profundamente" | "Pronto." |
   | 3.5 | "# Relatório de Verificação" | "concluída." |
-  | 4 | "FUNDAMENTAÇÃO" | "JUIZ FEDERAL" |
-  | 5 | "RELATÓRIO" | "JUIZ FEDERAL" |
+  | 4 | "FUNDAMENTAÇÃO" | "JUIZ(A) FEDERAL" ou "JUIZ(A) DE DIREITO" |
+  | 5 | "RELATÓRIO" | "JUIZ(A) FEDERAL" ou "JUIZ(A) DE DIREITO" |
 </sinalizadores_formato>
 
 <configuracao>
@@ -668,7 +668,7 @@ allowed-tools: Read Task Bash TodoWrite Glob mcp__Google_Drive__search_files mcp
 
       4. Validar sinalizadores da sentença:
          - Início: "RELATÓRIO"
-         - Fim: "JUIZ FEDERAL"
+         - Fim: "JUIZ(A) FEDERAL" ou "JUIZ(A) DE DIREITO"
 
       5. Atualizar manifest: marcar sentenca.md como [x]
 

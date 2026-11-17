@@ -6,7 +6,7 @@ mecânica de validação — declara só a sua tabela ETAPAS e chama rodar_cli()
 mesmo movimento que verificar_embargos.py já faz importando verificar_sentenca;
 aqui a mecânica vive num motor reutilizável, com os dois acréscimos que o plano
 de replicação (Tarefa 1) pediu: --etapas (subconjunto) e `fim` aceitando tupla
-(fim alternativo, ex.: "juiz federal" OU "juíza federal" OU "desembargador").
+(fim alternativo, ex.: "juiz federal" OU "juiz de direito" OU "desembargador").
 
 COMO UM PIPELINE GERADO USA ESTE MOTOR
 --------------------------------------
@@ -22,7 +22,7 @@ Cada sistema gerado ganha um verificar_<sistema>.py de poucas linhas:
                         "é o que satisfaz extrair dos autos.",
                         ["marcos processuais"], 500),
         "fundamentacao": ("-fundamentacao.md", "fundamentação",
-                          ("juiz federal", "juíza federal", "desembargador"),
+                          ("juiz federal", "juíza federal", "juiz de direito", "juíza de direito", "desembargador"),
                           ["dispositivo"], 500),
     }
 
