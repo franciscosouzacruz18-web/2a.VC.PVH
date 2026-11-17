@@ -1,7 +1,7 @@
 ---
 description: Pipeline de sentença judicial com Agent Teams (pesquisa paralela + verificação paralela)
 argument-hint: caminho-do-processo
-allowed-tools: Read Task Bash TodoWrite Glob
+allowed-tools: Read Task Bash TodoWrite Glob mcp__Google_Drive__search_files mcp__Google_Drive__create_file
 ---
 
 # Orquestrador: Pipeline de Sentença v3.0 - Agent Teams
@@ -686,7 +686,14 @@ allowed-tools: Read Task Bash TodoWrite Glob
 
       2. Atualizar manifest: Status = concluído
 
-      3. Exibir resumo:
+      3. Publicação no Google Docs (SÓ se a Etapa 5 validou os sinalizadores da sentença):
+         Read: .claude/skills/publicar-google-docs/SKILL.md — siga os passos.
+         Bash: python scripts/preparar_google_docs.py "$WORKSPACE" --numero "$NUMERO" --doc "sentenca.md=Sentença"
+         → criar um Doc NOVO por linha DOC na pasta "SuperJurista - Respostas da IA".
+         Drive indisponível → avisar e seguir ao resumo (não reprova o pipeline).
+
+      4. Exibir resumo (incluindo o link do Google Doc da sentença, ou o aviso de que a
+         publicação não ocorreu):
          ```
          ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
          PIPELINE CONCLUÍDO: $NUMERO
@@ -712,7 +719,7 @@ allowed-tools: Read Task Bash TodoWrite Glob
          ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
          ```
 
-      4. Atualizar TodoWrite: Etapa 6 = completed
+      5. Atualizar TodoWrite: Etapa 6 = completed
     </acao_orquestrador>
   </etapa>
 

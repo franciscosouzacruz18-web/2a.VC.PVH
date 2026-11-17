@@ -1,7 +1,7 @@
 ---
 description: Pipeline completo de sentença judicial a partir de PDF (conversão, linha-tempo, relatório, análise, fundamentação, merge)
 argument-hint: caminho-do-pdf
-allowed-tools: Read Task Bash TodoWrite
+allowed-tools: Read Task Bash TodoWrite mcp__Google_Drive__search_files mcp__Google_Drive__create_file
 ---
 
 # Orquestrador: Pipeline Minutar PDF v1.0
@@ -789,8 +789,14 @@ allowed-tools: Read Task Bash TodoWrite
 
   <etapa numero="6" nome="Finalização">
     <acao_orquestrador>
-      1. Marcar Etapa 6 como completed no TodoWrite
-      2. Exibir ao usuário:
+      1. Publicação no Google Docs (SÓ se a Etapa 5 validou os sinalizadores da sentença):
+         Read: .claude/skills/publicar-google-docs/SKILL.md — siga os passos.
+         Bash: python scripts/preparar_google_docs.py "$WORKSPACE" --numero "$NUMERO" --doc "sentenca.md=Sentença"
+         → criar um Doc NOVO por linha DOC na pasta "SuperJurista - Respostas da IA".
+         Drive indisponível → avisar e seguir ao resumo (não reprova o pipeline).
+      2. Marcar Etapa 6 como completed no TodoWrite
+      3. Exibir ao usuário (incluindo o link do Google Doc da sentença, ou o aviso de que
+         a publicação não ocorreu):
 
       ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
       PIPELINE MINUTAR PDF - Concluído
