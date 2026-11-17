@@ -36,6 +36,7 @@ Usage:
 """
 import argparse
 import json
+import os
 import re
 import sys
 from pathlib import Path
@@ -55,6 +56,7 @@ RELEVANT = 0.15          # image coverage for IMAGEM_RELEVANTE
 IGNORE_IMG = 0.03        # single images smaller than this fraction are ignored
 READ_CHUNK = 20          # Read tool limit per call
 OCR_DPI = 250
+OCR_TIMEOUT = 90         # seconds per page; a page that times out goes to visual review
 OCR_GOOD = 70            # mean tesseract confidence for OCR text to be trusted
 OCR_KEEP = 50            # below this, weak OCR text is not inserted at all
 OCR_MIN_CHARS = 150
@@ -123,15 +125,20 @@ def image_coverage(page, ignore_ids=frozenset()) -> float:
 
 
 PJE_NOISE_RE = re.compile(
-    r"^\s*(Assinado eletronicamente por:.*|https?://\S*pje\S*|N[úu]mero do documento:.*|"
-    r".*Num\.\s*\d+\s*-\s*P[áa]g\.\s*\d+.*|[A-Za-z0-9+/=]{40,})\s*$",
+    r"^.*(Assinado eletronicamente|jus\.br|N[úu]mero do documento|Num\.\s*\d+\s*-\s*P[áa]g\.).*$|"
+    r"^\W*[A-Za-z0-9+/=]{40,}\W*$",
     re.I | re.M)
+
+
+def strip_pje(text: str) -> str:
+    """Remove PJe stamp lines (signature, URL, document number, hash)."""
+    return re.sub(r"\n{3,}", "\n\n", PJE_NOISE_RE.sub("", text)).strip()
 
 
 def content_chars(text: str) -> int:
     """Non-space characters that are NOT PJe stamp boilerplate (signature line,
     URL, document number, hash). A scanned page carries only that boilerplate."""
-    return len(re.sub(r"\s", "", PJE_NOISE_RE.sub("", text)))
+    return len(re.sub(r"\s", "", strip_pje(text)))
 
 
 def classify(chars: int, cov: float):
@@ -181,8 +188,14 @@ def ocr_page(pdf: str, local: int):
         base = Path(tmp) / "p"
         subprocess.run(["pdftoppm", "-f", str(local), "-l", str(local), "-r", str(OCR_DPI), "-gray",
                         "-png", "-singlefile", pdf, str(base)], check=True, capture_output=True)
-        subprocess.run(["tesseract", f"{base}.png", str(base), "-l", "por", "txt", "tsv"],
-                       check=True, capture_output=True)
+        # One thread per tesseract: parallelism comes from --jobs; multithreaded tesseract
+        # inside parallel jobs oversubscribes the CPU and can stall for minutes per page.
+        env = dict(os.environ, OMP_THREAD_LIMIT="1")
+        try:
+            subprocess.run(["tesseract", f"{base}.png", str(base), "-l", "por", "txt", "tsv"],
+                           check=True, capture_output=True, env=env, timeout=OCR_TIMEOUT)
+        except (subprocess.TimeoutExpired, subprocess.CalledProcessError):
+            return "", 0.0
         text = Path(f"{base}.txt").read_text(encoding="utf-8", errors="replace")
         confs = []
         for row in Path(f"{base}.tsv").read_text(encoding="utf-8", errors="replace").splitlines()[1:]:
@@ -194,6 +207,7 @@ def ocr_page(pdf: str, local: int):
                     continue
                 if c >= 0:
                     confs.append(c)
+    text = re.sub(r"[\x00-\x08\x0b-\x1f\x7f]", "", text)  # tesseract ends pages with \f
     return text.strip(), (sum(confs) / len(confs) if confs else 0.0)
 
 
@@ -210,10 +224,23 @@ def run_ocr(pages, args):
     if not todo:
         return {"ocr": 0, "bom": 0, "fraco": 0}
     print(f"OCR: {len(todo)} páginas...", file=sys.stderr)
+    import threading
+    done = [0]
+    lock = threading.Lock()
+
+    def work(pg):
+        r = ocr_page(pg["pdf"], pg["local"])
+        with lock:
+            done[0] += 1
+            if done[0] % 25 == 0 or done[0] == len(todo):
+                print(f"OCR: {done[0]}/{len(todo)}", file=sys.stderr, flush=True)
+        return r
+
     with ThreadPoolExecutor(max_workers=args.jobs) as ex:
-        results = list(ex.map(lambda pg: ocr_page(pg["pdf"], pg["local"]), todo))
+        results = list(ex.map(work, todo))
     good = weak = 0
     for pg, (text, conf) in zip(todo, results):
+        text = strip_pje(text)
         n = len(re.sub(r"\s", "", text))
         pg["ocr_conf"] = round(conf)
         if n >= OCR_MIN_CHARS and conf >= OCR_GOOD:
@@ -363,7 +390,8 @@ def main() -> int:
                    help="usar a ordem dada (padrão: ordena pelo número final do nome, ex. -1.pdf, -2.pdf)")
     c.add_argument("--txt-nome", help="nome do TXT de saída (padrão: <NUMERO>.txt)")
     c.add_argument("--sem-ocr", action="store_true", help="não rodar OCR nas páginas sem texto")
-    c.add_argument("--jobs", type=int, default=4, help="páginas em OCR simultâneas (padrão 4)")
+    c.add_argument("--jobs", type=int, default=max(1, (os.cpu_count() or 2) - 1),
+                   help="páginas em OCR simultâneas (padrão: núcleos - 1)")
     c.add_argument("pdfs", nargs="+")
     i = sub.add_parser("incorporar", help="insere as descrições visuais no TXT")
     i.add_argument("--workspace", required=True)
