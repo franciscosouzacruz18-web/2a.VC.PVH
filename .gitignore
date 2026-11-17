@@ -30,3 +30,4 @@ Thumbs.db
 
 # Artefatos gerados por processo (analises, minutas) - dados sensiveis
 data/**/*.md
+data/**/*.html
