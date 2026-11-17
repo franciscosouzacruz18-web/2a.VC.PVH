@@ -148,8 +148,11 @@ PULAR se FLAG_CONVERTER = False
 
 Executar EXATAMENTE:
 ```bash
-python .claude/skills/converter-pdf/scripts/pdf_para_txt.py --input WORKSPACE/NUMERO_PROCESSO.pdf --output WORKSPACE/
+python scripts/converter_autos.py converter --workspace WORKSPACE WORKSPACE/NUMERO_PROCESSO.pdf
 ```
+
+Se a saída trouxer `PAGINAS_VISUAIS:` > 0, seguir os passos 2 e 3 do fluxo "Autos
+completos com revisão visual" em `.claude/skills/converter-pdf/SKILL.md`.
 
 ---
 

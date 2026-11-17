@@ -1,7 +1,7 @@
 ---
 description: Baixa processos do PJE e converte para TXT
 argument-hint: [quantidade] [modo: sentenca|decisao]
-allowed-tools: Bash, Read, Write, mcp__claude-in-chrome__*
+allowed-tools: Bash, Read, Write, Task, mcp__claude-in-chrome__*
 ---
 
 # /baixar-converter
@@ -63,12 +63,16 @@ python .claude/skills/pje-download/scripts/baixar_pdfs.py --cookies pje_session.
 
 Para CADA processo baixado, executar EXATAMENTE:
 ```bash
-python .claude/skills/converter-pdf/scripts/pdf_para_txt.py --input data/$2/[NUMERO]/[NUMERO].pdf --output data/$2/[NUMERO]/
+python scripts/converter_autos.py converter --workspace data/$2/[NUMERO] data/$2/[NUMERO]/[NUMERO].pdf
 ```
 
 Substituir [NUMERO] pelo numero real do processo.
 
-**Checkpoint:** Arquivos .txt gerados?
+Se a saída trouxer `PAGINAS_VISUAIS:` > 0, seguir os passos 2 e 3 do fluxo "Autos
+completos com revisão visual" em `.claude/skills/converter-pdf/SKILL.md` (agente
+`descritor-visual` + `converter_autos.py incorporar`).
+
+**Checkpoint:** Arquivos .txt gerados? Páginas visuais descritas e incorporadas?
 
 ---
 
@@ -78,7 +82,7 @@ Informar:
 - Quantidade de processos baixados
 - Quantidade de PDFs convertidos
 - Caminhos dos arquivos
-- Estatisticas de conversao (paginas, caracteres)
+- Estatisticas de conversao (paginas, OCR, paginas lidas visualmente)
 
 ---
 

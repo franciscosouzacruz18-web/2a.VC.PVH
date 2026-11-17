@@ -291,47 +291,42 @@ allowed-tools: Read Task Bash TodoWrite mcp__Google_Drive__search_files mcp__Goo
 
   <etapa numero="0.5" nome="Conversão PDF para TXT">
     <!--
-      NOTA: Esta etapa NÃO usa subagente LLM.
-      Usa script Python da skill converter-pdf.
-      Método padrão: OCR (Tesseract) - funciona para escaneados.
+      NOTA: conversão e OCR por script; leitura visual (só das páginas que o texto e o
+      OCR não cobrem) pelo subagente descritor-visual.
     -->
 
     <config>
-      <modelo>N/A - execução via script Python</modelo>
-      <tools>Bash</tools>
-      <agent>NENHUM - script Python</agent>
-      <script>.claude/skills/converter-pdf/scripts/pdf_para_txt.py</script>
+      <modelo>script; descritor-visual (sonnet) só se houver páginas visuais</modelo>
+      <tools>Bash, Task</tools>
+      <agent>descritor-visual (condicional)</agent>
+      <script>scripts/converter_autos.py</script>
       <entrada>$PDF_PATH</entrada>
       <saida>$WORKSPACE/processo.txt</saida>
     </config>
 
     <acao_orquestrador>
-      1. **Executar conversão via script Python:**
-         ```bash
-         Bash: python .claude/skills/converter-pdf/scripts/pdf_para_txt.py \
-           --input "$PDF_PATH" \
-           --output "$WORKSPACE"
-         ```
+      Fluxo "Autos completos com revisão visual" de `.claude/skills/converter-pdf/SKILL.md`:
 
-      2. **Verificar se processo.txt foi criado:**
+      1. **Converter + triar (script):**
          ```bash
-         Bash: test -f "$WORKSPACE/processo.txt" && echo "OK" || echo "ERRO"
+         Bash: python scripts/converter_autos.py converter --workspace "$WORKSPACE" \
+           --numero "$NUMERO" --txt-nome processo.txt "$PDF_PATH"
          ```
+         (vários PDFs do mesmo processo: passar todos, na ordem.)
 
-      3. **Verificar se arquivo tem conteúdo (tamanho > 0):**
+      2. **Se `PAGINAS_VISUAIS:` > 0:** despachar `descritor-visual` via Task com as linhas
+         `LER:` e a correspondência local→global de `$WORKSPACE/$NUMERO-paginas-visuais.json`
+         (até ~60 páginas por agente; acima disso, agentes em paralelo gravando
+         `$NUMERO-descricoes-visuais-<k>.md`). Depois:
          ```bash
-         Bash: test -s "$WORKSPACE/processo.txt" && echo "OK" || echo "VAZIO"
+         Bash: python scripts/converter_autos.py incorporar --workspace "$WORKSPACE" \
+           --numero "$NUMERO" --txt-nome processo.txt
          ```
+         Exit 1 → redespachar o descritor só para as páginas apontadas (máx 2 vezes).
 
-      4. **Se falhar, tentar com --digital (PDFs nativos):**
-         ```bash
-         Bash: python .claude/skills/converter-pdf/scripts/pdf_para_txt.py \
-           --input "$PDF_PATH" \
-           --output "$WORKSPACE" \
-           --digital
-         ```
+      3. **Verificar:** `test -s "$WORKSPACE/processo.txt"`.
 
-      5. **Atualizar TodoWrite**
+      4. **Atualizar TodoWrite**
     </acao_orquestrador>
 
     <validacao>
@@ -339,8 +334,8 @@ allowed-tools: Read Task Bash TodoWrite mcp__Google_Drive__search_files mcp__Goo
       |---|-------------|-----------|
       | 1 | Script executou sem erro | ERRO: verificar Python/dependências |
       | 2 | Arquivo processo.txt existe | ERRO: script não salvou |
-      | 3 | Arquivo tamanho > 0 | REGENERAR com --digital |
-      | 4 | Contém marcadores de página | AVISO: verificar qualidade |
+      | 3 | Arquivo tamanho > 0 | ERRO: verificar PDF |
+      | 4 | Páginas visuais incorporadas (incorporar → exit 0) | Redespachar descritor-visual |
     </validacao>
 
     <criterio_sucesso>
