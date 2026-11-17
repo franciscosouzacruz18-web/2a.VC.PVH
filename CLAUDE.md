@@ -54,6 +54,7 @@ scripts/                # GATES DETERMINÍSTICOS (v3.0)
 ├── verificar_pipeline.py   # Motor genérico de validação por âncoras
 ├── verificar_sentenca.py   # Gate do pipeline-sentenca (varredura/--etapa/--gate)
 ├── merge_sentenca.py       # Merge da sentença por script (sem LLM)
+├── converter_autos.py      # PDFs → TXT com marcadores, OCR e triagem/leitura visual de páginas
 ├── preparar_google_docs.py # Prepara saídas para o Google Docs (MD→HTML + referência de upload)
 └── md_para_html.py         # Conversor Markdown→HTML usado na publicação
 
@@ -171,6 +172,10 @@ Cada etapa do pipeline tem sinalizadores obrigatórios para validação:
 
 1. **Nenhuma citação sem verificação** - Se não verificou via BNP/CJF/JULIA, não cite
 2. **Nenhuma afirmação sem referência** - "Os autos indicam" exige página/documento
+2.1. **Nenhum documento citado sem ter sido lido** - página ou Id citado que o texto/OCR não cobriu
+   (escaneado, manuscrito, foto, print) é lido visualmente antes de sustentar qualquer afirmação:
+   `python scripts/converter_autos.py citadas --workspace <pasta> --doc <arquivo>` (ver
+   `.claude/skills/converter-pdf/SKILL.md`). Vale para pipelines e para respostas na conversa.
 3. **Nenhum dispositivo sem correspondência** - Cada pedido deve ser decidido
 4. **Nenhuma etapa sem contrato** - Sem schema, não há validação
 5. **Nenhuma completude sem evidência** - Checklist verificado antes de "feito"

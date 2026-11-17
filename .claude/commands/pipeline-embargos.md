@@ -172,6 +172,14 @@ allowed-tools: Read Write Task TodoWrite Bash Glob mcp__Google_Drive__search_fil
     Registrar: `$RESULTADO = [resultado mapeado]`
   </passo>
 
+  <passo numero="1.6" nome="Documentos citados e não lidos">
+    Documentos citados e não lidos: Bash: python scripts/converter_autos.py citadas --workspace "$WORKSPACE" --doc "$NUMERO-embargos-analise.md"
+         → CITADAS_PENDENTES > 0 → seguir a seção "Documentos citados e não lidos" de
+         .claude/skills/converter-pdf/SKILL.md (descritor-visual + incorporar; regenerar
+         a análise (passo 1) se o conteúdo lido corrigir/contradizer o que foi afirmado). EXTENSO → só
+         informar ao usuário.
+  </passo>
+
   <passo numero="2" nome="Elaborar decisão">
     **Objetivo:** Gerar decisão aplicando o resultado da análise.
 
@@ -217,6 +225,12 @@ allowed-tools: Read Write Task TodoWrite Bash Glob mcp__Google_Drive__search_fil
        - Dispositivo corresponde a $RESULTADO?
 
     Se checkpoint falhar → parar e reportar.
+
+    5. Documentos citados e não lidos: Bash: python scripts/converter_autos.py citadas --workspace "$WORKSPACE" --doc "$NUMERO-embargos-minuta.md"
+         → CITADAS_PENDENTES > 0 → seguir a seção "Documentos citados e não lidos" de
+         .claude/skills/converter-pdf/SKILL.md (descritor-visual + incorporar; regenerar
+         a decisão (passo 2) se o conteúdo lido corrigir/contradizer o que foi afirmado). EXTENSO → só
+         informar ao usuário.
 
     **Mensagem de progresso:**
     ```

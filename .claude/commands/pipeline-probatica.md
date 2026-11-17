@@ -227,6 +227,12 @@ allowed-tools: Read Task Bash TodoWrite mcp__Google_Drive__search_files mcp__Goo
       Validar: Bash: python scripts/verificar_probatica.py "$WORKSPACE" --etapa consolidado
       (exit 1 → contingência etapa_invalida; 2ª falha → PARAR e reportar).
     </acao_orquestrador>
+    <checagem_citados>
+      Documentos citados e não lidos: Bash: python scripts/converter_autos.py citadas --workspace "$WORKSPACE" --doc "$NUMERO-probatica-consolidado.md"
+      → CITADAS_PENDENTES > 0 → seguir a seção "Documentos citados e não lidos" de
+      .claude/skills/converter-pdf/SKILL.md (descritor-visual + incorporar; regenerar a consolidação (Etapa 3)
+      se o conteúdo lido corrigir/contradizer o que foi afirmado). EXTENSO → só informar ao usuário.
+    </checagem_citados>
     <transicao>Gate 0 → Etapa 4.</transicao>
   </etapa>
 

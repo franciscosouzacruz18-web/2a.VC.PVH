@@ -430,6 +430,12 @@ allowed-tools: Read Task Bash TodoWrite mcp__Google_Drive__search_files mcp__Goo
               com a marca → contingência escalar_segunda_vez: tratar como INVALIDA e PARAR com o
               output do gate.
     </acao_orquestrador>
+    <checagem_citados>
+      Documentos citados e não lidos: Bash: python scripts/converter_autos.py citadas --workspace "$WORKSPACE" --doc "$NUMERO-analise.md"
+      → CITADAS_PENDENTES > 0 → seguir a seção "Documentos citados e não lidos" de
+      .claude/skills/converter-pdf/SKILL.md (descritor-visual + incorporar; regenerar a análise (Etapa 3)
+      se o conteúdo lido corrigir/contradizer o que foi afirmado). EXTENSO → só informar ao usuário.
+    </checagem_citados>
     <transicao>Gate 0 → Etapa 4.</transicao>
   </etapa>
 
@@ -464,6 +470,12 @@ allowed-tools: Read Task Bash TodoWrite mcp__Google_Drive__search_files mcp__Goo
             trecho_verbatim do arquivo de fontes (ou dos autos) ou parafraseie SEM aspas"; máx 2
             tentativas; persistindo → PARAR com o output do gate.
     </acao_orquestrador>
+    <checagem_citados>
+      Documentos citados e não lidos: Bash: python scripts/converter_autos.py citadas --workspace "$WORKSPACE" --doc "$NUMERO-fundamentacao.md"
+      → CITADAS_PENDENTES > 0 → seguir a seção "Documentos citados e não lidos" de
+      .claude/skills/converter-pdf/SKILL.md (descritor-visual + incorporar; regenerar a fundamentação (Etapa 4)
+      se o conteúdo lido corrigir/contradizer o que foi afirmado). EXTENSO → só informar ao usuário.
+    </checagem_citados>
     <transicao>Gates a) e b) em 0 → Etapa 5.</transicao>
   </etapa>
 

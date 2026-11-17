@@ -162,6 +162,12 @@ allowed-tools: Read Task Bash TodoWrite mcp__Google_Drive__search_files mcp__Goo
       3. Anotar também os [AVISO] (ex.: "sem $NUMERO-fontes.json — corpus = só autos") para o
          resumo final.
     </acao_orquestrador>
+    <checagem_citados>
+      Documentos citados e não lidos: Bash: python scripts/converter_autos.py citadas --workspace "$WORKSPACE" --doc "$MINUTA"
+      → CITADAS_PENDENTES > 0 → seguir a seção "Documentos citados e não lidos" de
+      .claude/skills/converter-pdf/SKILL.md (descritor-visual + incorporar; regenerar — (a minuta é do usuário: só informar o que o conteúdo lido revela; os revisores recebem o TXT atualizado)
+      se o conteúdo lido corrigir/contradizer o que foi afirmado). EXTENSO → só informar ao usuário.
+    </checagem_citados>
     <transicao>Há revisor pendente → Etapa 1. Só "robustecida" pendente → Etapa 2. Nada pendente → Etapa 3.</transicao>
   </etapa>
 
@@ -255,6 +261,12 @@ allowed-tools: Read Task Bash TodoWrite mcp__Google_Drive__search_files mcp__Goo
       2. Validar: Bash: python scripts/verificar_revisao.py "$WORKSPACE" --etapa robustecida
          (exit 1 → contingência etapa_invalida; 2ª falha → contingência consolidacao_falha).
     </acao_orquestrador>
+    <checagem_citados>
+      Documentos citados e não lidos: Bash: python scripts/converter_autos.py citadas --workspace "$WORKSPACE" --doc "$NUMERO-minuta-robustecida.md"
+      → CITADAS_PENDENTES > 0 → seguir a seção "Documentos citados e não lidos" de
+      .claude/skills/converter-pdf/SKILL.md (descritor-visual + incorporar; regenerar a consolidação (Etapa 2)
+      se o conteúdo lido corrigir/contradizer o que foi afirmado). EXTENSO → só informar ao usuário.
+    </checagem_citados>
     <transicao>Gate robustecida 0 → Etapa 3.</transicao>
   </etapa>
 

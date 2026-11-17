@@ -695,6 +695,12 @@ allowed-tools: Read Task Bash TodoWrite mcp__Google_Drive__search_files mcp__Goo
   <!-- ETAPA 5: MERGE (Execução Direta pelo Orquestrador)              -->
   <!-- ═══════════════════════════════════════════════════════════════ -->
 
+    <checagem_citados>
+      Documentos citados e não lidos: Bash: python scripts/converter_autos.py citadas --workspace "$WORKSPACE" --doc "$NUMERO-analise.md" --doc "$NUMERO-fundamentacao.md"
+      → CITADAS_PENDENTES > 0 → seguir a seção "Documentos citados e não lidos" de
+      .claude/skills/converter-pdf/SKILL.md (descritor-visual + incorporar; regenerar a fundamentação (Etapa 4)
+      se o conteúdo lido corrigir/contradizer o que foi afirmado). EXTENSO → só informar ao usuário.
+    </checagem_citados>
   <etapa numero="5" nome="Merge">
     <config>
       <modelo>N/A - execução direta</modelo>

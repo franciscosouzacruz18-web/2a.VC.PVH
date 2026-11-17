@@ -83,7 +83,7 @@ dividir as linhas `LER:` entre agentes EM PARALELO, cada um gravando
 
 **3. Incorporar (script):**
 ```bash
-python scripts/converter_autos.py incorporar --workspace data/<tipo>/<NUMERO>
+python scripts/converter_autos.py incorporar --completo --workspace data/<tipo>/<NUMERO>
 ```
 Insere cada descrição logo após o marcador da página, entre
 `[DESCRIÇÃO VISUAL (IA) — pág. global G]` e `[FIM DA DESCRIÇÃO VISUAL]`. Exit 1 se
@@ -110,7 +110,7 @@ python scripts/converter_autos.py pendentes --workspace "$WORKSPACE"
 - `VISUAIS_PENDENTES: n` (n > 0) → informar ao usuário quantas páginas serão lidas;
   despachar `descritor-visual` com as linhas `LER:` (até ~60 páginas por agente, em
   paralelo acima disso, cada um gravando `$NUMERO-descricoes-visuais-<k>.md`); depois
-  `python scripts/converter_autos.py incorporar --workspace "$WORKSPACE"`.
+  `python scripts/converter_autos.py incorporar --completo --workspace "$WORKSPACE"`.
 - Linha `INCORPORAR: sim` → só rodar o `incorporar`.
 - Se etapas posteriores (linha do tempo, relatório...) já existiam ANTES da incorporação,
   avisar o usuário: elas foram feitas sem o conteúdo visual e podem ser regeneradas.
@@ -118,6 +118,32 @@ python scripts/converter_autos.py pendentes --workspace "$WORKSPACE"
 Os PDFs ficam copiados em `$WORKSPACE/autos-pdf/` na conversão, então a leitura visual
 funciona mesmo dias depois. Pipelines que não dependem de prova (embargos, revisão de
 minuta, pesquisa) não fazem esta etapa.
+
+## Documentos citados e não lidos (TODOS os pipelines)
+
+Regra: nenhum documento é citado sem ter sido lido. Antes de redigir a peça final (e de
+novo sobre ela), o pipeline confere se algum documento gerado cita página ou Id que o
+texto e o OCR não cobriram:
+
+```bash
+python scripts/converter_autos.py citadas --workspace "$WORKSPACE" --doc <arquivo gerado> [--doc ...]
+```
+
+- `CITADAS_PENDENTES: 0` → seguir.
+- `CITADAS_PENDENTES: n` → despachar `descritor-visual` com as linhas `LER:` (são poucas
+  páginas; pedir TRANSCRIÇÃO INTEGRAL quando forem peças/decisões/atas), gravando
+  `$NUMERO-descricoes-visuais-citadas.md`; depois
+  `python scripts/converter_autos.py incorporar --workspace "$WORKSPACE"` (sem
+  `--completo`: incorpora o que foi lido e informa o que segue não lido).
+- O conteúdo lido CONFIRMA, CORRIGE ou CONTRADIZ o que o documento afirmou? Se corrigir
+  ou contradizer → regenerar a etapa que o citou com o trecho incorporado anexado
+  (máx 1 vez) e avisar o usuário.
+- Linha `EXTENSO: Id ...` → documento longo citado como um todo: NÃO ler
+  automaticamente; informar ao usuário e ler só se ele pedir.
+
+O Id é mapeado à página pelo carimbo do PJe ("Num. <Id> - Pág. N") presente em cada
+página do TXT. Workspace sem triagem visual (TXT de outro conversor) → a checagem
+retorna 0 e não bloqueia.
 
 ## Retorno Esperado
 

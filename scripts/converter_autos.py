@@ -26,14 +26,21 @@ Deterministic (no LLM). Two subcommands:
              parallel reviewer; sections "## pág. global G")
              into the TXT, right after each page marker, between
                [DESCRIÇÃO VISUAL (IA) — pág. global G] ... [FIM DA DESCRIÇÃO VISUAL]
-             Idempotent: previous blocks are replaced. Exit 1 if a flagged page has
-             no description or a description points to a page that does not exist.
+             Idempotent: previous blocks are replaced. Exit 1 if a description points to
+             a page that does not exist, or (with --completo) if a flagged page has none.
 
   pendentes  Report flagged pages that still have no visual description, with the
              LER lines to read them (used by evidence pipelines before they start):
                VISUAIS_PENDENTES: <n> de <total>
 
+  citadas    Report flagged, still-unread pages that a generated document (analysis,
+             draft, report) cites — by "pág. global N" or by document Id (mapped through
+             the PJe stamp on each page). Used by every pipeline before drafting:
+               CITADAS_PENDENTES: <n>     + LER lines
+               EXTENSO: Id ...            (whole long document cited without a page)
+
 Usage:
+    python scripts/converter_autos.py citadas --workspace data/decisao/<numero> --doc <numero>-analise.md
     python scripts/converter_autos.py pendentes --workspace data/decisao/<numero>
     python scripts/converter_autos.py converter --workspace data/decisao/<numero> \
         parte-1.pdf parte-2.pdf ...
@@ -411,6 +418,78 @@ def cmd_pendentes(args) -> int:
     return 0
 
 
+CIT_PAGE_RE = re.compile(r"p[áa]gs?\.?\s*globa(?:l|is)\s*((?:\d+(?:\s*[-–]\s*\d+)?(?:\s*(?:,|e)\s*)?)+)", re.I)
+CIT_ID_RE = re.compile(r"\bIds?\.?\s*n?[º°]?\s*(\d{7,})", re.I)
+FOOTER_ID_RE = re.compile(r"Num\.\s*(\d{6,})\s*-\s*P[áa]g", re.I)
+MAX_ID_PAGES = 30   # a whole-document citation with more unread pages than this is reported, not read
+
+
+def id_page_map(txt: str) -> dict:
+    """Document Id -> global pages, from the PJe stamp printed on every page."""
+    parts = re.split(r"^===== \[Parte \d+, pág\. \d+ \| pág\. global (\d+)\] =====$", txt, flags=re.M)
+    out = {}
+    for g, body in zip(parts[1::2], parts[2::2]):
+        for i in set(FOOTER_ID_RE.findall(body)):
+            out.setdefault(i, []).append(int(g))
+    return out
+
+
+def cited_pages(doc: str):
+    pages = set()
+    for m in CIT_PAGE_RE.finditer(doc):
+        for a, b in re.findall(r"(\d+)(?:\s*[-–]\s*(\d+))?", m.group(1)):
+            a = int(a)
+            b = int(b) if b else a
+            if 0 < a <= b and b - a < 200:
+                pages.update(range(a, b + 1))
+    return pages, set(CIT_ID_RE.findall(doc))
+
+
+def cmd_citadas(args) -> int:
+    """Flagged, still-unread pages that a generated document cites (by page or by Id)."""
+    ws = Path(args.workspace).resolve()
+    numero = infer_numero(ws, args.numero)
+    flags = load_flags(ws, numero)
+    if flags is None:
+        print("CITADAS_PENDENTES: 0 (sem triagem visual)")
+        return 0
+    pending = {f["global"]: f for f in flags["paginas"]}
+    for g in described_pages(ws, numero):
+        pending.pop(g, None)
+    txt = resolve_txt(ws, numero, None)
+    ids = id_page_map(txt.read_text(encoding="utf-8")) if txt.is_file() else {}
+
+    want, extensos = set(), []
+    for d in args.doc:
+        path = Path(d) if Path(d).is_absolute() else (ws / d if (ws / d).is_file() else Path(d))
+        if not path.is_file():
+            print(f"ERRO: documento não encontrado: {d}", file=sys.stderr)
+            return 1
+        pages, cited_ids = cited_pages(path.read_text(encoding="utf-8"))
+        want |= {g for g in pages if g in pending}
+        for i in cited_ids:
+            doc_pages = [g for g in ids.get(i, []) if g in pending]
+            if not doc_pages or any(g in pages for g in ids.get(i, [])):
+                continue  # nothing unread, or the citation already pins specific pages
+            if len(doc_pages) > MAX_ID_PAGES:
+                extensos.append((i, len(doc_pages), doc_pages[0], doc_pages[-1]))
+            else:
+                want |= set(doc_pages)
+
+    print(f"CITADAS_PENDENTES: {len(want)}")
+    for i, n, a, b in extensos:
+        print(f"EXTENSO: Id {i} — {n} páginas não lidas (pág. global {a}-{b}); citado sem página "
+              f"específica — ler só se o usuário pedir")
+    per_pdf = {}
+    for g in sorted(want):
+        f = pending[g]
+        per_pdf.setdefault(f["pdf"], []).append(f["local"])
+    for pdf, pages in per_pdf.items():
+        for line in read_lines(pdf, pages):
+            print(line)
+    return 0
+
+
 def cmd_incorporar(args) -> int:
     ws = Path(args.workspace).resolve()
     numero = infer_numero(ws, args.numero)
@@ -437,9 +516,12 @@ def cmd_incorporar(args) -> int:
     txt = BLOCK_RE.sub("\n", txt_path.read_text(encoding="utf-8"))
     markers = {int(m.group(1)): m for m in MARKER_RE.finditer(txt)}
     problems = [f"descrição para pág. global {g}, que não existe no TXT" for g in descs if g not in markers]
+    missing = []
     if flags_path.is_file():
         flagged = [f["global"] for f in json.loads(flags_path.read_text(encoding="utf-8"))["paginas"]]
-        problems += [f"pág. global {g} sinalizada sem descrição" for g in flagged if g not in descs]
+        missing = [g for g in flagged if g not in descs]
+        if args.completo:
+            problems += [f"pág. global {g} sinalizada sem descrição" for g in missing]
     if problems:
         for p in problems:
             print(f"ERRO: {p}", file=sys.stderr)
@@ -451,6 +533,8 @@ def cmd_incorporar(args) -> int:
         txt = txt[:m.end()] + block + txt[m.end():]
     txt_path.write_text(txt, encoding="utf-8")
     print(f"OK: {len(descs)} descrições incorporadas em {txt_path}")
+    if missing:
+        print(f"AINDA_NAO_LIDAS: {len(missing)} páginas sinalizadas sem descrição")
     return 0
 
 
@@ -471,11 +555,18 @@ def main() -> int:
     i.add_argument("--workspace", required=True)
     i.add_argument("--numero")
     i.add_argument("--txt-nome", help="nome do TXT (padrão: <NUMERO>.txt)")
+    i.add_argument("--completo", action="store_true",
+                   help="exigir descrição de TODAS as páginas sinalizadas (exit 1 se faltar)")
     pe = sub.add_parser("pendentes", help="lista páginas sinalizadas ainda sem descrição visual")
     pe.add_argument("--workspace", required=True)
     pe.add_argument("--numero")
+    ci = sub.add_parser("citadas", help="páginas não lidas citadas por um documento gerado")
+    ci.add_argument("--workspace", required=True)
+    ci.add_argument("--numero")
+    ci.add_argument("--doc", action="append", required=True, help="documento gerado (repetível)")
     args = ap.parse_args()
-    return {"converter": cmd_converter, "incorporar": cmd_incorporar, "pendentes": cmd_pendentes}[args.cmd](args)
+    return {"converter": cmd_converter, "incorporar": cmd_incorporar, "pendentes": cmd_pendentes,
+            "citadas": cmd_citadas}[args.cmd](args)
 
 
 if __name__ == "__main__":
