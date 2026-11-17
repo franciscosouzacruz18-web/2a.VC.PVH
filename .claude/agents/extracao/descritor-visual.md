@@ -25,6 +25,9 @@ color: cyan
     - Tabela de correspondência página local → página global (do arquivo
       `<NUMERO>-paginas-visuais.json`, campos `pdf`, `local`, `global`)
     - Caminho de saída: `<WORKSPACE>/<NUMERO>-descricoes-visuais[-N].md`
+    - Estilo de cabeçalho: `## PDF p. X` em workspace do gabinete (`data/gabinete/<CNJ>/`,
+      PDF único `autos.pdf`, página = página do PDF) ou `## pág. global G` no TXT do
+      `converter` (várias partes). Na dúvida, o orquestrador informa.
   </entrada>
   <saida>
     Arquivo Markdown com UMA seção por página recebida, exatamente neste formato
@@ -39,6 +42,9 @@ color: cyan
     **Elementos visuais:** assinaturas manuscritas; anotação "OBS: ..." no rodapé.
     **Legibilidade:** boa | parcial (indicar trechos) | ruim
     ```
+
+    Em workspace do gabinete, troque `## pág. global 140` por `## PDF p. 140` e informe o ID
+    do documento na linha **Tipo** quando o carimbo do PJe o mostrar ("ID 109600273, pág. 4").
 
     O arquivo começa com `# Descrições Visuais` e termina com
     `Descrição visual concluída.`

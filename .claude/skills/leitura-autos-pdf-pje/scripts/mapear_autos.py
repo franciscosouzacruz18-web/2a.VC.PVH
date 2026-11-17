@@ -6,6 +6,9 @@ Uso:
       → modo recomendado: lê o número CNJ na capa, cria o workspace
         data/gabinete/<CNJ>/, copia o PDF para lá como autos.pdf e grava o mapa
         e o processo.txt nesse workspace (onde os gates do SuperJurista os acham)
+  python3 -I mapear_autos.py parte-1.pdf parte-2.pdf ... --base data/gabinete
+      → autos divididos em partes (limite de páginas do PJe/upload): une em ordem
+        num só autos.pdf e mapeia
   python3 -I mapear_autos.py autos.pdf saida/ [--processo-txt]
       → modo manual: grava o mapa na pasta indicada
 
@@ -294,30 +297,52 @@ def mapear(pdf, out, gerar_processo_txt=False):
     return mapa_md
 
 
+def ordenar_partes(pdfs):
+    """Partes do mesmo processo ('..._compressed-1.pdf', '...-2.pdf'): ordena pelo número final."""
+    def chave(p):
+        m = re.search(r'[-_ ](\d+)\.pdf$', p, re.I)
+        return (int(m.group(1)) if m else 0, os.path.basename(p))
+    return sorted(pdfs, key=chave)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument('pdf')
-    ap.add_argument('saida', nargs='?', help='pasta de saída (modo manual)')
+    ap.add_argument('pdf', nargs='+', help='PDF dos autos; várias partes do mesmo processo são '
+                                           'unidas em ordem (pelo número final do nome) num só autos.pdf')
+    ap.add_argument('--saida', help='pasta de saída (modo manual)')
     ap.add_argument('--base', help='pasta-base dos workspaces (ex.: data/gabinete); cria <base>/<CNJ>/')
+    ap.add_argument('--manter-ordem', action='store_true', help='unir as partes na ordem dada')
     ap.add_argument('--processo-txt', action='store_true',
                     help='gera também processo.txt (entrada dos pipelines) com cabeçalho por ID')
     a = ap.parse_args()
-    if not os.path.isfile(a.pdf):
-        sys.exit(f"[ERRO] arquivo não encontrado: {a.pdf}")
+    # compatibilidade: "mapear_autos.py autos.pdf saida/" (pasta como 2º posicional)
+    if not a.saida and not a.base and len(a.pdf) == 2 and not a.pdf[1].lower().endswith('.pdf'):
+        a.saida = a.pdf.pop()
+    for f in a.pdf:
+        if not os.path.isfile(f):
+            sys.exit(f"[ERRO] arquivo não encontrado: {f}")
     if bool(a.base) == bool(a.saida):
         sys.exit("[ERRO] informe a pasta de saída OU --base (não ambos)")
+    partes = a.pdf if a.manter_ordem else ordenar_partes(a.pdf)
     if a.base:
-        m = CNJ.search(run('pdftotext', '-l', '5', '-raw', a.pdf, '-'))
-        nome = m.group(0) if m else 'sem-numero-' + re.sub(r'\W+', '-', os.path.splitext(os.path.basename(a.pdf))[0])
+        m = CNJ.search(run('pdftotext', '-l', '5', '-raw', partes[0], '-'))
+        nome = m.group(0) if m else 'sem-numero-' + re.sub(r'\W+', '-', os.path.splitext(os.path.basename(partes[0]))[0])
         saida = os.path.join(a.base, nome)
-        os.makedirs(saida, exist_ok=True)
-        destino = os.path.join(saida, 'autos.pdf')
-        if os.path.abspath(a.pdf) != os.path.abspath(destino):
-            shutil.copyfile(a.pdf, destino)
+    else:
+        saida = a.saida
+    os.makedirs(saida, exist_ok=True)
+    destino = os.path.join(saida, 'autos.pdf')
+    if len(partes) > 1:
+        # pdfunite (poppler) junta as partes; a numeração "PDF p." passa a ser a do autos.pdf
+        subprocess.run([localizar_poppler('pdfunite'), *partes, destino], check=True)
+        print(f"PARTES: {len(partes)} unidas em autos.pdf: " + ', '.join(os.path.basename(x) for x in partes))
+    elif os.path.abspath(partes[0]) != os.path.abspath(destino):
+        shutil.copyfile(partes[0], destino)
+    if a.base:
         print(f"WORKSPACE: {saida}")
         print(mapear(destino, saida, True))
     else:
-        print(mapear(a.pdf, a.saida, a.processo_txt))
+        print(mapear(destino, saida, a.processo_txt))
 
 
 if __name__ == '__main__':

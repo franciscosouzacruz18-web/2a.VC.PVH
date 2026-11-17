@@ -1,7 +1,15 @@
 #!/usr/bin/env python3
 """Convert case PDFs to one TXT with page markers and flag pages that need a visual look.
 
-Deterministic (no LLM). Two subcommands:
+Deterministic (no LLM). Subcommands:
+
+  ocr        (TJRO / gabinete — the default in this repository) Run on a workspace made
+             by .claude/skills/leitura-autos-pdf-pje/scripts/mapear_autos.py
+             (data/gabinete/<CNJ>/ with autos.pdf, mapa.json, docs/<ID>.txt,
+             processo.txt). Same triage and OCR as "converter", but the confident OCR
+             text and, later, the visual descriptions go into docs/<ID>.txt and
+             processo.txt right after the "[pág. N | PDF p. X]" marker; pages are keyed
+             by PDF page; citations are read as "ID <n>, pág. <p>" and "PDF p. <x>".
 
   converter  Join one or more PDFs (in order) into <WORKSPACE>/<NUMERO>.txt, one
              marker per page:  ===== [Parte P, pág. X | pág. global G] =====
@@ -57,9 +65,17 @@ from typing import Optional
 NUMERO_RE = re.compile(r"\d{7}-\d{2}\.\d{4}\.\d\.\d{2}\.\d{4}")
 PART_RE = re.compile(r"[-_ ](\d+)\.pdf$", re.IGNORECASE)
 MARKER_RE = re.compile(r"^===== \[Parte \d+, pág\. \d+ \| pág\. global (\d+)\] =====$", re.M)
-BLOCK_RE = re.compile(r"\n\[DESCRIÇÃO VISUAL \(IA\) — pág\. global \d+\]\n.*?\n\[FIM DA DESCRIÇÃO VISUAL\]\n",
+BLOCK_RE = re.compile(r"\n\[DESCRIÇÃO VISUAL \(IA\) — (?:pág\. global|PDF p\.) \d+\]\n.*?\n\[FIM DA DESCRIÇÃO VISUAL\]\n",
                       re.S)
-DESC_HEAD_RE = re.compile(r"^##\s*p[áa]g\.?\s*global\s*(\d+)\s*$", re.I | re.M)
+OCR_BLOCK_RE = re.compile(r"\n\[TEXTO POR OCR — [^\]\n]*\]\n.*?\n\[FIM DO OCR\]\n", re.S)
+DESC_HEAD_RE = re.compile(r"^##\s*(?:p[áa]g\.?\s*global|PDF\s*p\.?)\s*(\d+)\s*$", re.I | re.M)
+# Gabinete workspace (leitura-autos-pdf-pje / mapear_autos.py): docs/<ID>.txt and
+# processo.txt mark every page as "[pág. N | PDF p. X]"; the page key is the PDF page.
+GAB_MARKER_RE = re.compile(r"^\[pág\. [^|\]\n]*\| PDF p\. (\d+)\]$", re.M)
+GAB_PAGE_RE = re.compile(r"^\[pág\. (\S+) \| PDF p\. (\d+)\]$", re.M)
+GAB_CIT_RE = re.compile(r"\bIDs?\.?\s*(?:n[º°]\s*)?(\d{6,12})(?:\s*,\s*p[áa]gs?\.\s*((?:\d+(?:\s*[-–]\s*\d+)?(?:\s*(?:,|e)\s*)?)+))?",
+                        re.I)
+GAB_PDFP_RE = re.compile(r"PDF\s*p\.\s*(\d+)", re.I)
 
 MIN_TEXT = 80            # non-space chars below this -> SEM_TEXTO
 DOMINANT = 0.50          # image coverage for IMAGEM_DOMINANTE
@@ -257,21 +273,36 @@ def run_ocr(pages, args):
         pg["ocr_conf"] = round(conf)
         if n >= OCR_MIN_CHARS and conf >= OCR_GOOD:
             good += 1
-            pg["text"] += (f"\n[TEXTO POR OCR — confiança {round(conf)}% — conferir no original]\n"
-                           f"{text}\n[FIM DO OCR]")
+            pg["ocr_block"] = (f"[TEXTO POR OCR — confiança {round(conf)}%]\n"
+                               f"{text}\n[FIM DO OCR]")
             if pg["tipo"] == "SEM_TEXTO":
                 pg["tipo"] = None
         else:
             weak += 1
             if n >= OCR_MIN_CHARS and conf >= OCR_KEEP:
-                pg["text"] += (f"\n[TEXTO POR OCR — BAIXA CONFIANÇA {round(conf)}% — pode conter erros]\n"
-                               f"{text}\n[FIM DO OCR]")
+                pg["ocr_block"] = (f"[TEXTO POR OCR — BAIXA CONFIANÇA {round(conf)}% — pode conter erros; "
+                                   f"vale a leitura visual]\n{text}\n[FIM DO OCR]")
             pg["tipo"] = "OCR_FRACO"
     return {"ocr": len(todo), "bom": good, "fraco": weak}
 
 
-def cmd_converter(args) -> int:
+def analyze_pdf(pdf: Path, part: int = 1, offset: int = 0):
+    """Text, image coverage and triage class for every page of one PDF."""
     import pdfplumber
+    pages = []
+    with pdfplumber.open(pdf) as doc:
+        ignore = repeated_images(doc)
+        for local, page in enumerate(doc.pages, 1):
+            text = (page.extract_text(layout=True) or "").rstrip()
+            chars = content_chars(text)
+            cov = image_coverage(page, ignore)
+            pages.append({"global": offset + local, "parte": part, "pdf": str(pdf), "local": local,
+                          "text": text, "chars": chars, "cobertura_imagem": round(cov, 2),
+                          "tipo": classify(chars, cov)})
+    return pages
+
+
+def cmd_converter(args) -> int:
 
     ws = Path(args.workspace).resolve()
     ws.mkdir(parents=True, exist_ok=True)
@@ -299,19 +330,15 @@ def cmd_converter(args) -> int:
 
     pages, total = [], 0
     for part, pdf in enumerate(pdfs, 1):
-        with pdfplumber.open(pdf) as doc:
-            ignore = repeated_images(doc)
-            for local, page in enumerate(doc.pages, 1):
-                total += 1
-                text = (page.extract_text(layout=True) or "").rstrip()
-                chars = content_chars(text)
-                cov = image_coverage(page, ignore)
-                pages.append({"global": total, "parte": part, "pdf": str(pdf), "local": local,
-                              "text": text, "chars": chars, "cobertura_imagem": round(cov, 2),
-                              "tipo": classify(chars, cov)})
+        got = analyze_pdf(pdf, part, total)
+        pages += got
+        total += len(got)
         print(f"parte {part}: {pdf.name} ok", file=sys.stderr)
 
     ocr_stats = run_ocr(pages, args) if not args.sem_ocr else None
+    for pg in pages:
+        if pg.get("ocr_block"):
+            pg["text"] += "\n" + pg["ocr_block"]
 
     txt_parts, flagged = [], []
     for pg in pages:
@@ -364,6 +391,95 @@ def cmd_converter(args) -> int:
     return 0
 
 
+# ---------------------------------------------------------------- gabinete mode
+
+def gab_targets(ws: Path):
+    """Files of a gabinete workspace that carry the "[pág. N | PDF p. X]" page markers."""
+    return [p for p in [ws / "processo.txt", *sorted((ws / "docs").glob("*.txt"))] if p.is_file()]
+
+
+def insert_blocks(text: str, blocks: dict, strip_re) -> str:
+    """Drop previous blocks of this kind, then put each block right after its page marker."""
+    text = strip_re.sub("\n", text)
+    for m in reversed(list(GAB_MARKER_RE.finditer(text))):
+        g = int(m.group(1))
+        if g in blocks:
+            text = text[:m.end()] + "\n" + blocks[g] + "\n" + text[m.end():]
+    return text
+
+
+def gab_page_map(ws: Path) -> dict:
+    """(ID, pág.) -> PDF page, and ID -> [PDF pages], from the docs/<ID>.txt markers."""
+    by_id, by_id_pag = {}, {}
+    for f in sorted((ws / "docs").glob("*.txt")):
+        for pag, pdfp in GAB_PAGE_RE.findall(f.read_text(encoding="utf-8")):
+            by_id.setdefault(f.stem, []).append(int(pdfp))
+            if pag.isdigit():
+                by_id_pag[(f.stem, int(pag))] = int(pdfp)
+    return {"id": by_id, "id_pag": by_id_pag}
+
+
+def cmd_ocr(args) -> int:
+    """OCR + visual triage over a gabinete workspace made by mapear_autos.py."""
+    ws = Path(args.workspace).resolve()
+    mapa_p, pdf = ws / "mapa.json", ws / "autos.pdf"
+    if not (mapa_p.is_file() and pdf.is_file()):
+        print(f"ERRO: {ws} não é workspace do gabinete (falta mapa.json ou autos.pdf); "
+              f"rode antes .claude/skills/leitura-autos-pdf-pje/scripts/mapear_autos.py", file=sys.stderr)
+        return 1
+    mapa = json.loads(mapa_p.read_text(encoding="utf-8"))
+    numero = mapa.get("numero") or infer_numero(ws, args.numero)
+    page_id = {p: d["id"] for d in mapa["documentos"] for p in d.get("paginas_pdf", [])}
+
+    pages = analyze_pdf(pdf)
+    capa = mapa.get("paginas_capa", 0)
+    for pg in pages:            # PJe cover/index pages are generated text, never images
+        if pg["global"] <= capa:
+            pg["tipo"] = None
+    ocr_stats = run_ocr(pages, args) if not args.sem_ocr else None
+
+    blocks = {pg["global"]: pg["ocr_block"] for pg in pages if pg.get("ocr_block")}
+    for t in gab_targets(ws):
+        t.write_text(insert_blocks(t.read_text(encoding="utf-8"), blocks, OCR_BLOCK_RE), encoding="utf-8")
+
+    flagged = []
+    for pg in pages:
+        if pg["tipo"]:
+            item = {k: pg[k] for k in ("global", "pdf", "local", "tipo", "chars", "cobertura_imagem")}
+            item["id"] = page_id.get(pg["global"])
+            if "ocr_conf" in pg:
+                item["ocr_conf"] = pg["ocr_conf"]
+            flagged.append(item)
+    (ws / f"{numero}-paginas-visuais.json").write_text(json.dumps(
+        {"numero": numero, "modo": "gabinete", "txt": "processo.txt", "total_paginas": len(pages),
+         "ocr": ocr_stats, "paginas": flagged}, ensure_ascii=False, indent=2), encoding="utf-8")
+
+    ocr_line = ("OCR não executado." if ocr_stats is None else
+                f"OCR: {ocr_stats['ocr']} páginas, {ocr_stats['bom']} com confiança alta (texto incluído em "
+                f"docs/<ID>.txt e processo.txt), {ocr_stats['fraco']} fracas.")
+    md = [f"# Páginas para leitura visual — {numero}", "",
+          f"Total: {len(pages)} páginas. {ocr_line} Para leitura visual: {len(flagged)}.", ""]
+    if flagged:
+        md += ["| PDF p. | ID | Motivo | Texto | Imagem | OCR |", "|---|---|---|---|---|---|"]
+        for f in flagged:
+            conf = f"{f['ocr_conf']}%" if "ocr_conf" in f else "—"
+            md.append(f"| {f['global']} | {f['id'] or '?'} | {LABELS[f['tipo']]} | {f['chars']} | "
+                      f"{int(f['cobertura_imagem'] * 100)}% | {conf} |")
+    (ws / f"{numero}-paginas-visuais.md").write_text("\n".join(md) + "\n", encoding="utf-8")
+
+    print(f"PAGINAS: {len(pages)}")
+    if ocr_stats is not None:
+        print(f"OCR: {ocr_stats['ocr']} (bom={ocr_stats['bom']}, fraco={ocr_stats['fraco']})")
+    by_type = {}
+    for f in flagged:
+        by_type[f["tipo"]] = by_type.get(f["tipo"], 0) + 1
+    print(f"PAGINAS_VISUAIS: {len(flagged)}" + (f" ({', '.join(f'{k}={v}' for k, v in sorted(by_type.items()))})"
+                                               if by_type else ""))
+    for line in read_lines(str(pdf), [f["local"] for f in flagged]):
+        print(line)
+    return 0
+
+
 def load_flags(ws: Path, numero: str):
     p = ws / f"{numero}-paginas-visuais.json"
     return json.loads(p.read_text(encoding="utf-8")) if p.is_file() else None
@@ -404,8 +520,9 @@ def cmd_pendentes(args) -> int:
     done = described_pages(ws, numero)
     todo = [f for f in flags["paginas"] if f["global"] not in done]
     txt = resolve_txt(ws, numero, None)
+    label = "PDF p." if flags.get("modo") == "gabinete" else "pág. global"
     incorporated = txt.is_file() and all(
-        f"[DESCRIÇÃO VISUAL (IA) — pág. global {g}]" in txt.read_text(encoding="utf-8") for g in done)
+        f"[DESCRIÇÃO VISUAL (IA) — {label} {g}]" in txt.read_text(encoding="utf-8") for g in done)
     print(f"VISUAIS_PENDENTES: {len(todo)} de {len(flags['paginas'])}")
     if done and not incorporated:
         print("INCORPORAR: sim (há descrições ainda não inseridas no TXT)")
@@ -457,7 +574,12 @@ def cmd_citadas(args) -> int:
     for g in described_pages(ws, numero):
         pending.pop(g, None)
     txt = resolve_txt(ws, numero, None)
-    ids = id_page_map(txt.read_text(encoding="utf-8")) if txt.is_file() else {}
+    gab = flags.get("modo") == "gabinete"
+    if gab:
+        gmap = gab_page_map(ws)
+        ids = gmap["id"]
+    else:
+        ids = id_page_map(txt.read_text(encoding="utf-8")) if txt.is_file() else {}
 
     want, extensos = set(), []
     for d in args.doc:
@@ -465,11 +587,26 @@ def cmd_citadas(args) -> int:
         if not path.is_file():
             print(f"ERRO: documento não encontrado: {d}", file=sys.stderr)
             return 1
-        pages, cited_ids = cited_pages(path.read_text(encoding="utf-8"))
+        doc_text = path.read_text(encoding="utf-8")
+        pages, cited_ids = cited_pages(doc_text)
+        if gab:
+            pages = {int(x) for x in GAB_PDFP_RE.findall(doc_text)}
+            cited_ids = set()
+            for i, pags in GAB_CIT_RE.findall(doc_text):
+                nums = set()
+                for a, b in re.findall(r"(\d+)(?:\s*[-–]\s*(\d+))?", pags or ""):
+                    a, b = int(a), int(b or a)
+                    if 0 < a <= b and b - a < 200:
+                        nums.update(range(a, b + 1))
+                hit = {gmap["id_pag"][(i, n)] for n in nums if (i, n) in gmap["id_pag"]}
+                if hit:
+                    pages |= hit
+                else:
+                    cited_ids.add(i)
         want |= {g for g in pages if g in pending}
         for i in cited_ids:
             doc_pages = [g for g in ids.get(i, []) if g in pending]
-            if not doc_pages or any(g in pages for g in ids.get(i, [])):
+            if not doc_pages or (not gab and any(g in pages for g in ids.get(i, []))):
                 continue  # nothing unread, or the citation already pins specific pages
             if len(doc_pages) > MAX_ID_PAGES:
                 extensos.append((i, len(doc_pages), doc_pages[0], doc_pages[-1]))
@@ -478,7 +615,7 @@ def cmd_citadas(args) -> int:
 
     print(f"CITADAS_PENDENTES: {len(want)}")
     for i, n, a, b in extensos:
-        print(f"EXTENSO: Id {i} — {n} páginas não lidas (pág. global {a}-{b}); citado sem página "
+        print(f"EXTENSO: Id {i} — {n} páginas não lidas ({'PDF p.' if gab else 'pág. global'} {a}-{b}); citado sem página "
               f"específica — ler só se o usuário pedir")
     per_pdf = {}
     for g in sorted(want):
@@ -487,6 +624,26 @@ def cmd_citadas(args) -> int:
     for pdf, pages in per_pdf.items():
         for line in read_lines(pdf, pages):
             print(line)
+    return 0
+
+
+def incorporar_gabinete(ws: Path, flags: dict, descs: dict, args) -> int:
+    targets = gab_targets(ws)
+    existing = {int(m.group(1)) for t in targets for m in GAB_MARKER_RE.finditer(t.read_text(encoding="utf-8"))}
+    problems = [f"descrição para PDF p. {g}, que não existe nos autos" for g in descs if g not in existing]
+    missing = [f["global"] for f in flags.get("paginas", []) if f["global"] not in descs]
+    if args.completo:
+        problems += [f"PDF p. {g} sinalizada sem descrição" for g in missing]
+    if problems:
+        for p in problems:
+            print(f"ERRO: {p}", file=sys.stderr)
+        return 1
+    blocks = {g: f"[DESCRIÇÃO VISUAL (IA) — PDF p. {g}]\n{d}\n[FIM DA DESCRIÇÃO VISUAL]" for g, d in descs.items()}
+    for t in targets:
+        t.write_text(insert_blocks(t.read_text(encoding="utf-8"), blocks, BLOCK_RE), encoding="utf-8")
+    print(f"OK: {len(descs)} descrições incorporadas em processo.txt e docs/<ID>.txt")
+    if missing:
+        print(f"AINDA_NAO_LIDAS: {len(missing)} páginas sinalizadas sem descrição")
     return 0
 
 
@@ -512,6 +669,10 @@ def cmd_incorporar(args) -> int:
             body = raw[h.end():end].strip()
             if body:
                 descs[int(h.group(1))] = body
+
+    flags = load_flags(ws, numero) or {}
+    if flags.get("modo") == "gabinete":
+        return incorporar_gabinete(ws, flags, descs, args)
 
     txt = BLOCK_RE.sub("\n", txt_path.read_text(encoding="utf-8"))
     markers = {int(m.group(1)): m for m in MARKER_RE.finditer(txt)}
@@ -560,13 +721,18 @@ def main() -> int:
     pe = sub.add_parser("pendentes", help="lista páginas sinalizadas ainda sem descrição visual")
     pe.add_argument("--workspace", required=True)
     pe.add_argument("--numero")
+    o = sub.add_parser("ocr", help="OCR + triagem visual sobre workspace do gabinete (mapear_autos.py)")
+    o.add_argument("--workspace", required=True)
+    o.add_argument("--numero")
+    o.add_argument("--sem-ocr", action="store_true")
+    o.add_argument("--jobs", type=int, default=max(1, (os.cpu_count() or 2) - 1))
     ci = sub.add_parser("citadas", help="páginas não lidas citadas por um documento gerado")
     ci.add_argument("--workspace", required=True)
     ci.add_argument("--numero")
     ci.add_argument("--doc", action="append", required=True, help="documento gerado (repetível)")
     args = ap.parse_args()
     return {"converter": cmd_converter, "incorporar": cmd_incorporar, "pendentes": cmd_pendentes,
-            "citadas": cmd_citadas}[args.cmd](args)
+            "citadas": cmd_citadas, "ocr": cmd_ocr}[args.cmd](args)
 
 
 if __name__ == "__main__":

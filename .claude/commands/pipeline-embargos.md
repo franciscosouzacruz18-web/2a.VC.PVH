@@ -240,7 +240,7 @@ allowed-tools: Read Write Task TodoWrite Bash Glob mcp__Google_Drive__search_fil
 
   <passo numero="3" nome="Publicar no Google Docs">
     **Objetivo:** Gravar a minuta e a análise como Google Docs NOVOS na pasta
-    "SuperJurista - Respostas da IA" (criada se não existir). I/O determinístico:
+    "SuperJurista - Respostas da IA" (ID 1Uhytvx_PQK3-eL_DPYra9H3o8TyN9CcD). I/O determinístico:
     o orquestrador executa, sem subagente e sem ler o conteúdo.
 
     1. Read: .claude/skills/publicar-google-docs/SKILL.md — siga os passos.

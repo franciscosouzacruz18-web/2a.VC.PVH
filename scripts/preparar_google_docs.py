@@ -11,8 +11,8 @@ For each requested Markdown output it:
 
 Output (stdout), one line per document, tab-separated:
     DOC<TAB><title><TAB><file reference>
-plus a final line:
-    PASTA<TAB>SuperJurista - Respostas da IA
+plus a final line with the Drive folder id and name:
+    PASTA<TAB>1Uhytvx_PQK3-eL_DPYra9H3o8TyN9CcD<TAB>SuperJurista - Respostas da IA
 Exit 1 if any requested file is missing or empty (nothing is printed as DOC).
 
 Usage:
@@ -33,6 +33,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from md_para_html import convert  # noqa: E402
 
 PASTA_DRIVE = "SuperJurista - Respostas da IA"
+PASTA_ID = "1Uhytvx_PQK3-eL_DPYra9H3o8TyN9CcD"
 NUMERO_RE = re.compile(r"\d{7}-\d{2}\.\d{4}\.\d\.\d{2}\.\d{4}")
 
 
@@ -42,7 +43,7 @@ def main() -> int:
     ap.add_argument("--doc", action="append", required=True, metavar="SUFIXO=ROTULO",
                     help='Sufixo do arquivo (sem o hífen inicial) e rótulo do Doc, ex.: "sentenca.md=Sentença" (repetível)')
     ap.add_argument("--numero", help="Número do processo (padrão: extraído do nome da pasta)")
-    ap.add_argument("--data", default=dt.date.today().isoformat(), help="Data no título (AAAA-MM-DD)")
+    ap.add_argument("--data", default=dt.date.today().isoformat(), help="Data no título (AAAA-MM-DD); vazio = sem data (versão final)")
     args = ap.parse_args()
 
     ws = Path(args.workspace).resolve()
@@ -78,12 +79,12 @@ def main() -> int:
         return 1
 
     for src, label in pending:
-        title = f"{numero} - {label} ({args.data})"
+        title = f"{numero} - {label}" + (f" ({args.data})" if args.data else "")
         out = src.with_suffix(".html")
         out.write_text(convert(src.read_text(encoding="utf-8"), title), encoding="utf-8")
         digest = hashlib.sha256(out.read_bytes()).hexdigest()
         print(f"DOC\t{title}\tsha256:{digest}:{out.as_posix()}")
-    print(f"PASTA\t{PASTA_DRIVE}")
+    print(f"PASTA\t{PASTA_ID}\t{PASTA_DRIVE}")
     return 0
 
 

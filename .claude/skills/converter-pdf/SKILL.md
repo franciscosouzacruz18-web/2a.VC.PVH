@@ -57,6 +57,14 @@ python .claude/skills/converter-pdf/scripts/pdf_para_txt.py \
 
 ## Autos completos com revisão visual (PADRÃO para pipelines)
 
+> **Processos do TJRO (perfil do gabinete, padrão deste repositório):** a leitura começa pela
+> skill `leitura-autos-pdf-pje` (`mapear_autos.py`, mapa por ID em `data/gabinete/<CNJ>/`,
+> une autos em partes) e segue com `python scripts/converter_autos.py ocr --workspace
+> data/gabinete/<CNJ>` — mesmo OCR e triagem descritos abaixo, gravados em `docs/<ID>.txt` e
+> `processo.txt`. As seções "Leitura visual pendente" e "Documentos citados e não lidos" valem
+> igualmente para esse workspace. O subcomando `converter` abaixo fica para autos fora do
+> padrão do gabinete (ex.: Justiça Federal).
+
 Use este fluxo sempre que o TXT for alimentar um pipeline. Ele junta várias partes de
 PDF (ex.: `..._compressed-1.pdf` a `-6.pdf`) num TXT único com marcador por página,
 roda OCR nas páginas escaneadas e aponta o que só uma leitura visual resolve.
