@@ -1,7 +1,7 @@
 ---
 description: Pipeline de sentença judicial com Agent Teams (pesquisa paralela + verificação paralela)
 argument-hint: caminho-do-processo
-allowed-tools: Read Task Bash TodoWrite Glob
+allowed-tools: Read Task Bash TodoWrite Glob mcp__Google_Drive__search_files mcp__Google_Drive__create_file
 ---
 
 # Orquestrador: Pipeline de Sentença v3.0 - Agent Teams
@@ -149,8 +149,8 @@ allowed-tools: Read Task Bash TodoWrite Glob
   | 2.5 | "# Relatório de Pesquisa" | "Pesquisa ... concluída." |
   | 3 | "Vamos começar. Preciso pensar profundamente" | "Pronto." |
   | 3.5 | "# Relatório de Verificação" | "concluída." |
-  | 4 | "FUNDAMENTAÇÃO" | "JUIZ FEDERAL" |
-  | 5 | "RELATÓRIO" | "JUIZ FEDERAL" |
+  | 4 | "FUNDAMENTAÇÃO" | "JUIZ(A) FEDERAL" ou "JUIZ(A) DE DIREITO" |
+  | 5 | "RELATÓRIO" | "JUIZ(A) FEDERAL" ou "JUIZ(A) DE DIREITO" |
 </sinalizadores_formato>
 
 <configuracao>
@@ -225,6 +225,10 @@ allowed-tools: Read Task Bash TodoWrite Glob
          ```bash
          mkdir -p $INPUTS
          ```
+      3.5. Leitura visual pendente (este pipeline depende das provas): Bash: python scripts/converter_autos.py pendentes --workspace "$WORKSPACE"
+         → VISUAIS_PENDENTES > 0 ou INCORPORAR: sim → seguir a seção "Leitura visual pendente"
+         de .claude/skills/converter-pdf/SKILL.md (descritor-visual + incorporar) ANTES da
+         primeira etapa; informar ao usuário quantas páginas serão lidas. 0 → seguir.
 
       4. **Criar _team_manifest.md inicial:**
          ```markdown
@@ -646,6 +650,12 @@ allowed-tools: Read Task Bash TodoWrite Glob
   <!-- ETAPA 5: MERGE (execução direta)                               -->
   <!-- ═══════════════════════════════════════════════════════════════ -->
 
+    <checagem_citados>
+      Documentos citados e não lidos: Bash: python scripts/converter_autos.py citadas --workspace "$WORKSPACE" --doc "$NUMERO-analise.md" --doc "$NUMERO-fundamentacao.md"
+      → CITADAS_PENDENTES > 0 → seguir a seção "Documentos citados e não lidos" de
+      .claude/skills/converter-pdf/SKILL.md (descritor-visual + incorporar; regenerar a fundamentação (Etapa 4)
+      se o conteúdo lido corrigir/contradizer o que foi afirmado). EXTENSO → só informar ao usuário.
+    </checagem_citados>
   <etapa numero="5" nome="Merge">
     <acao_orquestrador>
       1. Atualizar TodoWrite: Etapa 5 = in_progress
@@ -668,7 +678,7 @@ allowed-tools: Read Task Bash TodoWrite Glob
 
       4. Validar sinalizadores da sentença:
          - Início: "RELATÓRIO"
-         - Fim: "JUIZ FEDERAL"
+         - Fim: "JUIZ(A) FEDERAL" ou "JUIZ(A) DE DIREITO"
 
       5. Atualizar manifest: marcar sentenca.md como [x]
 
@@ -686,7 +696,14 @@ allowed-tools: Read Task Bash TodoWrite Glob
 
       2. Atualizar manifest: Status = concluído
 
-      3. Exibir resumo:
+      3. Publicação no Google Docs (SÓ se a Etapa 5 validou os sinalizadores da sentença):
+         Read: .claude/skills/publicar-google-docs/SKILL.md — siga os passos.
+         Bash: python scripts/preparar_google_docs.py "$WORKSPACE" --numero "$NUMERO" --doc "sentenca.md=Sentença"
+         → criar um Doc NOVO por linha DOC na pasta "SuperJurista - Respostas da IA".
+         Drive indisponível → avisar e seguir ao resumo (não reprova o pipeline).
+
+      4. Exibir resumo (incluindo o link do Google Doc da sentença, ou o aviso de que a
+         publicação não ocorreu):
          ```
          ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
          PIPELINE CONCLUÍDO: $NUMERO
@@ -712,7 +729,7 @@ allowed-tools: Read Task Bash TodoWrite Glob
          ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
          ```
 
-      4. Atualizar TodoWrite: Etapa 6 = completed
+      5. Atualizar TodoWrite: Etapa 6 = completed
     </acao_orquestrador>
   </etapa>
 

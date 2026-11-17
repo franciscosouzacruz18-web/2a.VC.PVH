@@ -18,13 +18,14 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 | Tema | Prevalece | Regra |
 |------|-----------|-------|
 | Fonte dos autos | Gabinete | PDF consolidado enviado pelo usuário ou texto colado. Não acessar o PJe nem o navegador: `/capturar-sessao-pje`, `/baixar-*` e `pje-download` só rodam se o usuário pedir expressamente. Sem o PDF, pedir o PDF. |
-| Leitura do PDF | Gabinete | Skill `leitura-autos-pdf-pje` (mapa por ID, leitura visual de imagens). O `converter-pdf` apaga os rodapés "Num. … - Pág." e perde os IDs: não serve de base para citar documentos. |
+| Leitura do PDF | Gabinete + SuperJurista | Skill `leitura-autos-pdf-pje`: mapa por ID (`mapear_autos.py`, que também une autos em partes) e, sobre o mesmo workspace, OCR por confiança e triagem visual (`scripts/converter_autos.py ocr`). Leitura visual completa nas tarefas que dependem das provas; documento citado é sempre lido (`converter_autos.py citadas`). O `converter-pdf` (pdf_para_txt) apaga os rodapés "Num. … - Pág." e perde os IDs: não serve de base para citar documentos. |
 | Entrada dos pipelines | Ponte | O mapa gera `data/gabinete/<CNJ>/processo.txt` com cabeçalho por ID; é ele que alimenta qualquer pipeline do SuperJurista usado em processo do TJRO. |
 | Jurisprudência | Gabinete, com o lastro do SuperJurista | Nunca por iniciativa própria. Só entra precedente fornecido pelo usuário (inclusive o de modelos e de `docs/gabinete/precedentes-conferidos/`) ou pesquisado a pedido dele nos MCPs, com trecho exato em `$NUMERO-fontes.json` aprovado por `scripts/verificar_citacoes.py`. Mesmo assim, avisar fora da minuta que deve ser conferido em fonte oficial. |
 | Redação da sentença | Gabinete | Skills `relatorio-padrao-sentenca-saneador` e `fundamentacao-de-sentenca` (tópico a tópico, perguntando o sentido de cada decisão). `/pipeline-sentenca` e afins produzem minuta federal automática: só a pedido, como estudo, e nunca entregue sem adaptação ao padrão do gabinete e revisão. |
 | Formatação | Gabinete | Títulos em negrito e itálico, comandos e conclusões em negrito (vale sobre o "sem asteriscos" dos agentes federais). Fecho com "Juiz de Direito", nunca "JUIZ FEDERAL". |
 | Execução | Gabinete | As skills do gabinete rodam no agente principal, em diálogo com o usuário (perguntas sobre o sentido da decisão, dúvidas fáticas). A regra do "orquestrador cego que só delega" vale apenas dentro dos pipelines `/pipeline-*`. |
 | Validação | SuperJurista | Gate por script antes de entregar: `scripts/verificar_minuta_gabinete.py <minuta> --mapa <workspace>/mapa.json` (ruídos, IDs inexistentes, fecho, prazos). |
+| Google Docs | Gabinete | Respostas da IA viram Google Doc novo na pasta "SuperJurista - Respostas da IA" (ID `1Uhytvx_PQK3-eL_DPYra9H3o8TyN9CcD`), automaticamente ao fim dos pipelines. As pastas de modelos (Sentenças, Saneadoras) recebem só versões finais assinadas, a pedido (ver "Entrega"). |
 | Persistência | SuperJurista | Todo trabalho de um processo vive em `data/gabinete/<CNJ>/` (mapa, triagem, minutas). Ao retomar, ler o que já está no disco antes de reler os autos. A pasta fica fora do git (dados pessoais). |
 | Análise probatória, erro médico, embargabilidade | SuperJurista, como apoio | `analise-probatoria`, `analisador-erro-medico`, `/pipeline-probatica`, `analista-embargabilidade`: oferecer em uma linha quando úteis; o resultado é estudo para o usuário, não texto da minuta. Verificadores de cálculos, honorários e remessa foram feitos para a Fazenda Pública federal: aproveitar o método, não os índices. |
 
@@ -63,7 +64,7 @@ Petição com corpo vazio ("segue em anexo") tem o conteúdo no ID seguinte, jun
 
 A capa do PDF reflete o cadastro, não as decisões. Confronte sempre capa e decisões quanto a gratuidade, valor da causa, tutela, segredo e prioridade.
 
-Páginas só com imagem (procurações, contratos escaneados, comprovantes, ARs, certidões de oficial, prints e tabelas coladas) devem ser lidas visualmente. OCR serve apenas para localizar termos. Nenhum valor, data ou número sai do OCR sem conferência visual. Se um dado não ficou legível com segurança, diga isso.
+Páginas só com imagem (procurações, contratos escaneados, comprovantes, ARs, certidões de oficial, prints e tabelas coladas) passam pelo OCR com medida de confiança. OCR de confiança alta (marcado `[TEXTO POR OCR — confiança N%]`) vale como texto do documento e pode ser citado, informando que a página é digitalizada. OCR de baixa confiança não é fonte: a página é lida visualmente. Se um dado não ficou legível com segurança, diga isso.
 
 Assinaturas digitais podem não aparecer no PDF consolidado. Antes de afirmar que um documento não está assinado, registre a ressalva e peça confirmação.
 
@@ -155,7 +156,9 @@ Se houver dúvida fática capaz de mudar a decisão (tempestividade, custas, ass
 
 Não altere silenciosamente conclusão já aprovada. Se a análise posterior exigir revisão, aponte o ponto específico.
 
-Se o usuário pedir, salve a minuta como Google Doc na pasta correspondente, com título no padrão "[número] - [Tipo de ato] - [tema] - [providência principal]".
+Há dois destinos no Google Drive, que não se misturam:
+- **Respostas da IA** (minutas, análises e relatórios gerados): Google Doc novo na pasta "SuperJurista - Respostas da IA" (folder ID `1Uhytvx_PQK3-eL_DPYra9H3o8TyN9CcD`), automaticamente ao fim dos pipelines ou quando o usuário pedir para "publicar"/"mandar para o Docs" uma resposta. Título: `<CNJ> - <Tipo> (AAAA-MM-DD)`.
+- **Versão final (modelo):** só a pedido expresso, e só da versão final, depois dos ajustes do magistrado — o texto que de fato foi assinado e passa a servir de modelo. Vai para a pasta correspondente (Sentenças `1VA8if9dg7Hc0fKDdXCwwU5NVk3ByeXEu`; Saneadoras `1SgoEf17noJ3LOTTUAcdKiCfXMGYjaaMx`; outro ato: perguntar a pasta), com título no padrão "[número] - [Tipo de ato] - [tema] - [providência principal]". O conteúdo é o texto final informado pelo usuário, nunca a minuta da IA sem os ajustes. Procedimento: skill `publicar-google-docs`, seção "Versão final".
 
 ### Quando o usuário colar texto sem outras instruções
 
@@ -226,6 +229,7 @@ Não oculte fragilidades da minuta. Indique problemas técnicos de forma objetiv
 │   ├── converter-pdf/  # Conversão PDF→TXT com OCR híbrido
 │   ├── capturar-sessao-pje/  # Captura sessão via Chrome MCP
 │   ├── criar-mcp-precedente/ # Criação de MCPs de jurisprudência
+│   ├── publicar-google-docs/ # Etapa final: publica saídas como Google Docs no Drive
 │   └── fork-terminal/  # Execução paralela em terminais
 └── mcp-servers/        # SERVIDORES MCP LOCAIS (registrados no .mcp.json da raiz)
     ├── bnp-api/            # Banco Nacional de Precedentes (STF/STJ, CNJ)
@@ -238,7 +242,10 @@ scripts/                # GATES DETERMINÍSTICOS (v3.0)
 ├── verificar_pipeline.py   # Motor genérico de validação por âncoras
 ├── verificar_sentenca.py   # Gate do pipeline-sentenca (varredura/--etapa/--gate)
 ├── verificar_minuta_gabinete.py  # GABINETE: gate de ruídos, IDs, fecho e prazos da minuta
-└── merge_sentenca.py       # Merge da sentença por script (sem LLM)
+├── merge_sentenca.py       # Merge da sentença por script (sem LLM)
+├── converter_autos.py      # PDFs → TXT com marcadores, OCR e triagem/leitura visual de páginas
+├── preparar_google_docs.py # Prepara saídas para o Google Docs (MD→HTML + referência de upload)
+└── md_para_html.py         # Conversor Markdown→HTML usado na publicação
 
 data/                   # SAÍDAS DO SISTEMA — o ÚNICO destino canônico de saída
 ├── gabinete/           # GABINETE TJRO (fora do git): <CNJ>/autos.pdf, mapa.*, docs/, processo.txt, minutas
@@ -363,6 +370,10 @@ Cada etapa do pipeline tem sinalizadores obrigatórios para validação:
 
 1. **Nenhuma citação sem verificação** - No gabinete: só precedente fornecido pelo usuário ou pesquisado a pedido dele com trecho verbatim em fontes.json; nunca por iniciativa própria
 2. **Nenhuma afirmação sem referência** - "Os autos indicam" exige ID e página (do rodapé "Num. … - Pág.")
+2.1. **Nenhum documento citado sem ter sido lido** - página ou Id citado que o texto/OCR não cobriu
+   (escaneado, manuscrito, foto, print) é lido visualmente antes de sustentar qualquer afirmação:
+   `python scripts/converter_autos.py citadas --workspace <pasta> --doc <arquivo>` (ver
+   `.claude/skills/converter-pdf/SKILL.md`). Vale para pipelines e para respostas na conversa.
 3. **Nenhum dispositivo sem correspondência** - Cada pedido deve ser decidido
 4. **Nenhuma etapa sem contrato** - Sem schema, não há validação
 5. **Nenhuma completude sem evidência** - Checklist verificado antes de "feito"
@@ -407,6 +418,15 @@ motor genérico `scripts/verificar_pipeline.py`):
 Se uma etapa falhar: REGENERAR com o motivo do gate anexado (máx 2 tentativas). Molde vivo:
 `.claude/commands/pipeline-sentenca.md`. Pipelines antigos ainda validam por frase-âncora
 lida; a meta é migrá-los ao gate por script.
+
+### Publicação no Google Docs
+
+Os pipelines de embargos, sentença, revisão e probática terminam publicando a saída
+principal como Google Doc NOVO na pasta "SuperJurista - Respostas da IA" do Drive
+(folder ID `1Uhytvx_PQK3-eL_DPYra9H3o8TyN9CcD`), seguindo `.claude/skills/publicar-google-docs/SKILL.md`.
+Versões finais assinadas (modelos) seguem outra regra: ver "Entrega" no perfil do gabinete. Só roda
+após o gate final com exit 0; o `.md` local continua sendo a fonte canônica. Drive
+indisponível não reprova o pipeline.
 
 ### Múltiplos Processos na Mesma Sessão (v3.0)
 

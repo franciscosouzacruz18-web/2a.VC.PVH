@@ -1,7 +1,7 @@
 ---
-description: Pipeline de embargos de declaração (análise + decisão)
+description: Pipeline de embargos de declaração (análise + decisão + publicação no Google Docs)
 argument-hint: <caminho-processo>
-allowed-tools: Read Write Task TodoWrite Bash Glob
+allowed-tools: Read Write Task TodoWrite Bash Glob mcp__Google_Drive__search_files mcp__Google_Drive__create_file
 ---
 
 # Orquestrador: Pipeline de Embargos de Declaração
@@ -74,13 +74,14 @@ allowed-tools: Read Write Task TodoWrite Bash Glob
   |-------|---------|-------|-------|
   | 1. Análise | processo.txt + decisão embargada + embargos | [NUM]-embargos-analise.md | analista-embargos |
   | 2. Decisão | análise + processo + resultado | [NUM]-embargos-minuta.md | embargos-decisao |
+  | 3. Publicação | minuta + análise (.md) | 2 Google Docs na pasta de respostas da IA | orquestrador (script + Drive) |
 </contratos_dados>
 
 <sinalizadores>
   | Etapa | Início | Fim |
   |-------|--------|-----|
   | Análise | "# Análise de Embargos de Declaração" | "Análise de embargos concluída." |
-  | Decisão | "RELATÓRIO" | "JUIZ FEDERAL" ou "DESEMBARGADOR" ou "MINISTRO" |
+  | Decisão | "RELATÓRIO" | "JUIZ(A) FEDERAL" ou "JUIZ(A) DE DIREITO" ou "DESEMBARGADOR(A)" ou "MINISTRO(A)" |
 </sinalizadores>
 
 <instrucoes>
@@ -152,7 +153,7 @@ allowed-tools: Read Write Task TodoWrite Bash Glob
 
     **Mensagem de progresso:**
     ```
-    Etapa 1/2: Analisando embargos de declaração...
+    Etapa 1/3: Analisando embargos de declaração...
     ```
   </passo>
 
@@ -169,6 +170,14 @@ allowed-tools: Read Write Task TodoWrite Bash Glob
     Se não encontrar → usar NEGO PROVIMENTO (presunção de validade).
 
     Registrar: `$RESULTADO = [resultado mapeado]`
+  </passo>
+
+  <passo numero="1.6" nome="Documentos citados e não lidos">
+    Documentos citados e não lidos: Bash: python scripts/converter_autos.py citadas --workspace "$WORKSPACE" --doc "$NUMERO-embargos-analise.md"
+         → CITADAS_PENDENTES > 0 → seguir a seção "Documentos citados e não lidos" de
+         .claude/skills/converter-pdf/SKILL.md (descritor-visual + incorporar; regenerar
+         a análise (passo 1) se o conteúdo lido corrigir/contradizer o que foi afirmado). EXTENSO → só
+         informar ao usuário.
   </passo>
 
   <passo numero="2" nome="Elaborar decisão">
@@ -217,9 +226,35 @@ allowed-tools: Read Write Task TodoWrite Bash Glob
 
     Se checkpoint falhar → parar e reportar.
 
+    5. Documentos citados e não lidos: Bash: python scripts/converter_autos.py citadas --workspace "$WORKSPACE" --doc "$NUMERO-embargos-minuta.md"
+         → CITADAS_PENDENTES > 0 → seguir a seção "Documentos citados e não lidos" de
+         .claude/skills/converter-pdf/SKILL.md (descritor-visual + incorporar; regenerar
+         a decisão (passo 2) se o conteúdo lido corrigir/contradizer o que foi afirmado). EXTENSO → só
+         informar ao usuário.
+
     **Mensagem de progresso:**
     ```
-    Etapa 2/2: Elaborando decisão ($RESULTADO)...
+    Etapa 2/3: Elaborando decisão ($RESULTADO)...
+    ```
+  </passo>
+
+  <passo numero="3" nome="Publicar no Google Docs">
+    **Objetivo:** Gravar a minuta e a análise como Google Docs NOVOS na pasta
+    "SuperJurista - Respostas da IA" (ID 1Uhytvx_PQK3-eL_DPYra9H3o8TyN9CcD). I/O determinístico:
+    o orquestrador executa, sem subagente e sem ler o conteúdo.
+
+    1. Read: .claude/skills/publicar-google-docs/SKILL.md — siga os passos.
+    2. Preparar:
+       ```bash
+       python scripts/preparar_google_docs.py "$WORKSPACE" --doc "embargos-minuta.md=Embargos - Minuta" --doc "embargos-analise.md=Embargos - Análise"
+       ```
+    3. Criar um Doc NOVO por linha DOC (pasta localizada/criada conforme a skill).
+    4. Drive indisponível → avisar que os .md locais estão prontos e encerrar sem erro.
+    5. Incluir os links dos Docs no relatório final.
+
+    **Mensagem de progresso:**
+    ```
+    Etapa 3/3: Publicando minuta e análise no Google Docs...
     ```
   </passo>
 

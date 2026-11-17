@@ -28,6 +28,12 @@ __pycache__/
 .DS_Store
 Thumbs.db
 
+# Artefatos gerados por processo (analises, minutas) - dados sensiveis
+data/**/*.md
+data/**/*.html
+data/**/*.json
+data/**/*.bak
+
 # Gabinete TJRO: autos, mapas e minutas (dados pessoais das partes; NUNCA versionar)
 data/gabinete/*
 !data/gabinete/.gitkeep

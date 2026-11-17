@@ -1,7 +1,7 @@
 ---
 description: Pipeline de análise probatória tríplice (Pearl + Haack + FBD) com síntese consolidada (v3.0)
 argument-hint: <numero-processo | caminho-da-pasta>
-allowed-tools: Read Task Bash TodoWrite
+allowed-tools: Read Task Bash TodoWrite mcp__Google_Drive__search_files mcp__Google_Drive__create_file
 ---
 
 # Orquestrador: Pipeline de Análise Probatória v3.0
@@ -117,6 +117,10 @@ allowed-tools: Read Task Bash TodoWrite
          - existe "$WORKSPACE/processo.txt" → $PROCESSO = processo.txt
          - senão, existe "$WORKSPACE/$NUMERO.txt" → $PROCESSO = $NUMERO.txt
          - senão → PARAR: "Arquivo do processo não encontrado (processo.txt ou $NUMERO.txt)".
+      2.5. Leitura visual pendente (este pipeline depende das provas): Bash: python scripts/converter_autos.py pendentes --workspace "$WORKSPACE"
+         → VISUAIS_PENDENTES > 0 ou INCORPORAR: sim → seguir a seção "Leitura visual pendente"
+         de .claude/skills/converter-pdf/SKILL.md (descritor-visual + incorporar) ANTES da
+         primeira etapa; informar ao usuário quantas páginas serão lidas. 0 → seguir.
       3. Exigências de entrada (Bash: test -f) — se faltar QUALQUER uma, PARAR e instruir a
          rodar `/relatar-processo <numero>` antes:
          - $WORKSPACE/$NUMERO-linha-tempo.md
@@ -223,6 +227,12 @@ allowed-tools: Read Task Bash TodoWrite
       Validar: Bash: python scripts/verificar_probatica.py "$WORKSPACE" --etapa consolidado
       (exit 1 → contingência etapa_invalida; 2ª falha → PARAR e reportar).
     </acao_orquestrador>
+    <checagem_citados>
+      Documentos citados e não lidos: Bash: python scripts/converter_autos.py citadas --workspace "$WORKSPACE" --doc "$NUMERO-probatica-consolidado.md"
+      → CITADAS_PENDENTES > 0 → seguir a seção "Documentos citados e não lidos" de
+      .claude/skills/converter-pdf/SKILL.md (descritor-visual + incorporar; regenerar a consolidação (Etapa 3)
+      se o conteúdo lido corrigir/contradizer o que foi afirmado). EXTENSO → só informar ao usuário.
+    </checagem_citados>
     <transicao>Gate 0 → Etapa 4.</transicao>
   </etapa>
 
@@ -230,8 +240,14 @@ allowed-tools: Read Task Bash TodoWrite
     <acao_orquestrador>
       1. Gate final: Bash: python scripts/verificar_probatica.py "$WORKSPACE" --gate
          (exit 1 → algo regrediu; reportar o output e PARAR).
-      2. Resumo de 1 tela ao usuário, SEM transcrever conteúdo dos documentos:
+      2. Publicação no Google Docs (SÓ depois dos gates acima com exit 0):
+         Read: .claude/skills/publicar-google-docs/SKILL.md — siga os passos.
+         Bash: python scripts/preparar_google_docs.py "$WORKSPACE" --doc "probatica-consolidado.md=Síntese Probatória"
+         → criar um Doc NOVO por linha DOC na pasta "SuperJurista - Respostas da IA".
+         Drive indisponível → avisar e seguir ao resumo (não reprova o pipeline).
+      3. Resumo de 1 tela ao usuário, SEM transcrever conteúdo dos documentos:
          - Processo ($NUMERO) e $WORKSPACE
+         - Link do Google Doc da síntese probatória (ou aviso de que a publicação não ocorreu)
          - Os 5 artefatos: $NUMERO-inventario.md, $NUMERO-pearl.md, $NUMERO-haack.md,
            $NUMERO-probatica-fbd.md e $NUMERO-probatica-consolidado.md (o PRINCIPAL) —
            marcando o que foi REAPROVEITADO da execução anterior vs gerado agora.

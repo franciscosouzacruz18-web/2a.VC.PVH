@@ -178,7 +178,7 @@ Ante o exposto, `COMANDO DECISÓRIO ADAPTADO AO RITO - VER HEURÍSTICAS` o pedid
 
 `Local`, `data`.
 
-JUIZ FEDERAL
+`CARGO DO JULGADOR: JUIZ FEDERAL (J=4) ou JUIZ DE DIREITO (J=8)`
 
 </formato_saida>
 
@@ -186,7 +186,13 @@ JUIZ FEDERAL
   | Posição | Texto Obrigatório |
   |---------|-------------------|
   | Início  | "FUNDAMENTAÇÃO" |
-  | Fim     | "JUIZ FEDERAL" |
+  | Fim     | "JUIZ(A) FEDERAL" ou "JUIZ(A) DE DIREITO" |
+
+  Cargo do julgador conforme o ramo, identificado pelo órgão julgador e pelo segmento
+  J do número CNJ (NNNNNNN-DD.AAAA.J.TR.OOOO): J = 4 (Justiça Federal) → "JUIZ FEDERAL"
+  ou "JUÍZA FEDERAL"; J = 8 (Justiça Estadual) → "JUIZ DE DIREITO" ou "JUÍZA DE DIREITO".
+  Na dúvida, use o cargo que consta na assinatura de decisões anteriores dos autos.
+  A última linha do documento é SEMPRE o cargo.
 </sinalizadores>
 
 <conhecimento_dominio>

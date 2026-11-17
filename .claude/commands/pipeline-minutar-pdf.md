@@ -1,7 +1,7 @@
 ---
 description: Pipeline completo de sentença judicial a partir de PDF (conversão, linha-tempo, relatório, análise, fundamentação, merge)
 argument-hint: caminho-do-pdf
-allowed-tools: Read Task Bash TodoWrite
+allowed-tools: Read Task Bash TodoWrite mcp__Google_Drive__search_files mcp__Google_Drive__create_file
 ---
 
 # Orquestrador: Pipeline Minutar PDF v1.0
@@ -144,8 +144,8 @@ allowed-tools: Read Task Bash TodoWrite
   | 1 | Linha do Tempo | $WORKSPACE/processo.txt | $NUMERO-linha-tempo.md | "# Linha do Tempo Processual" + "É o que satisfaz extrair dos autos." |
   | 2 | Relatório | processo.txt + linha-tempo | $NUMERO-relatorio.md | "RELATÓRIO" + "É o que havia de relevante a relatar." |
   | 3 | Análise | relatório + linha-tempo | $NUMERO-analise.md | "Vamos começar..." + "Pronto." |
-  | 4 | Fundamentação | relatório + análise | $NUMERO-fundamentacao.md | "FUNDAMENTAÇÃO" + "JUIZ FEDERAL" |
-  | 5 | Merge | relatório + fundamentação | $NUMERO-sentenca.md | "RELATÓRIO" + "JUIZ FEDERAL" |
+  | 4 | Fundamentação | relatório + análise | $NUMERO-fundamentacao.md | "FUNDAMENTAÇÃO" + "JUIZ(A) FEDERAL" ou "JUIZ(A) DE DIREITO" |
+  | 5 | Merge | relatório + fundamentação | $NUMERO-sentenca.md | "RELATÓRIO" + "JUIZ(A) FEDERAL" ou "JUIZ(A) DE DIREITO" |
   | 6 | Finalização | todos os arquivos | Resumo ao usuário | Todos os arquivos existem |
 </contratos_dados>
 
@@ -156,8 +156,8 @@ allowed-tools: Read Task Bash TodoWrite
   | 1 | "# Linha do Tempo Processual" | "É o que satisfaz extrair dos autos." |
   | 2 | "RELATÓRIO" | "É o que havia de relevante a relatar." |
   | 3 | "Vamos começar. Preciso pensar profundamente sobre esse caso." | "Pronto." |
-  | 4 | "FUNDAMENTAÇÃO" | "JUIZ FEDERAL" |
-  | 5 | "RELATÓRIO" | "JUIZ FEDERAL" |
+  | 4 | "FUNDAMENTAÇÃO" | "JUIZ(A) FEDERAL" ou "JUIZ(A) DE DIREITO" |
+  | 5 | "RELATÓRIO" | "JUIZ(A) FEDERAL" ou "JUIZ(A) DE DIREITO" |
 </sinalizadores_formato>
 
 <sufixos_correcao>
@@ -291,47 +291,42 @@ allowed-tools: Read Task Bash TodoWrite
 
   <etapa numero="0.5" nome="Conversão PDF para TXT">
     <!--
-      NOTA: Esta etapa NÃO usa subagente LLM.
-      Usa script Python da skill converter-pdf.
-      Método padrão: OCR (Tesseract) - funciona para escaneados.
+      NOTA: conversão e OCR por script; leitura visual (só das páginas que o texto e o
+      OCR não cobrem) pelo subagente descritor-visual.
     -->
 
     <config>
-      <modelo>N/A - execução via script Python</modelo>
-      <tools>Bash</tools>
-      <agent>NENHUM - script Python</agent>
-      <script>.claude/skills/converter-pdf/scripts/pdf_para_txt.py</script>
+      <modelo>script; descritor-visual (sonnet) só se houver páginas visuais</modelo>
+      <tools>Bash, Task</tools>
+      <agent>descritor-visual (condicional)</agent>
+      <script>scripts/converter_autos.py</script>
       <entrada>$PDF_PATH</entrada>
       <saida>$WORKSPACE/processo.txt</saida>
     </config>
 
     <acao_orquestrador>
-      1. **Executar conversão via script Python:**
-         ```bash
-         Bash: python .claude/skills/converter-pdf/scripts/pdf_para_txt.py \
-           --input "$PDF_PATH" \
-           --output "$WORKSPACE"
-         ```
+      Fluxo "Autos completos com revisão visual" de `.claude/skills/converter-pdf/SKILL.md`:
 
-      2. **Verificar se processo.txt foi criado:**
+      1. **Converter + triar (script):**
          ```bash
-         Bash: test -f "$WORKSPACE/processo.txt" && echo "OK" || echo "ERRO"
+         Bash: python scripts/converter_autos.py converter --workspace "$WORKSPACE" \
+           --numero "$NUMERO" --txt-nome processo.txt "$PDF_PATH"
          ```
+         (vários PDFs do mesmo processo: passar todos, na ordem.)
 
-      3. **Verificar se arquivo tem conteúdo (tamanho > 0):**
+      2. **Se `PAGINAS_VISUAIS:` > 0:** despachar `descritor-visual` via Task com as linhas
+         `LER:` e a correspondência local→global de `$WORKSPACE/$NUMERO-paginas-visuais.json`
+         (até ~60 páginas por agente; acima disso, agentes em paralelo gravando
+         `$NUMERO-descricoes-visuais-<k>.md`). Depois:
          ```bash
-         Bash: test -s "$WORKSPACE/processo.txt" && echo "OK" || echo "VAZIO"
+         Bash: python scripts/converter_autos.py incorporar --workspace "$WORKSPACE" \
+           --numero "$NUMERO" --txt-nome processo.txt
          ```
+         Exit 1 → redespachar o descritor só para as páginas apontadas (máx 2 vezes).
 
-      4. **Se falhar, tentar com --digital (PDFs nativos):**
-         ```bash
-         Bash: python .claude/skills/converter-pdf/scripts/pdf_para_txt.py \
-           --input "$PDF_PATH" \
-           --output "$WORKSPACE" \
-           --digital
-         ```
+      3. **Verificar:** `test -s "$WORKSPACE/processo.txt"`.
 
-      5. **Atualizar TodoWrite**
+      4. **Atualizar TodoWrite**
     </acao_orquestrador>
 
     <validacao>
@@ -339,8 +334,8 @@ allowed-tools: Read Task Bash TodoWrite
       |---|-------------|-----------|
       | 1 | Script executou sem erro | ERRO: verificar Python/dependências |
       | 2 | Arquivo processo.txt existe | ERRO: script não salvou |
-      | 3 | Arquivo tamanho > 0 | REGENERAR com --digital |
-      | 4 | Contém marcadores de página | AVISO: verificar qualidade |
+      | 3 | Arquivo tamanho > 0 | ERRO: verificar PDF |
+      | 4 | Páginas visuais incorporadas (incorporar → exit 0) | Redespachar descritor-visual |
     </validacao>
 
     <criterio_sucesso>
@@ -667,7 +662,7 @@ allowed-tools: Read Task Bash TodoWrite
       <restricoes>
         - DEVE começar com "FUNDAMENTAÇÃO"
         - DEVE conter "DISPOSITIVO"
-        - DEVE terminar com "JUIZ FEDERAL"
+        - DEVE terminar com "JUIZ(A) FEDERAL" ou "JUIZ(A) DE DIREITO"
         - NÃO INVENTAR legislação, precedentes ou doutrina
         - SEM asteriscos, SEM hashtags
         - NUNCA usar TodoWrite
@@ -680,13 +675,13 @@ allowed-tools: Read Task Bash TodoWrite
       | 1 | Arquivo existe | ERRO: não salvou |
       | 2 | Começa "FUNDAMENTAÇÃO" | REGENERAR + Sufixo |
       | 3 | Contém "DISPOSITIVO" | REGENERAR + Sufixo |
-      | 4 | Contém "JUIZ FEDERAL" | REGENERAR + Sufixo |
+      | 4 | Contém "JUIZ(A) FEDERAL" ou "JUIZ(A) DE DIREITO" | REGENERAR + Sufixo |
       | 5 | Contém acentos | REGENERAR + Sufixo |
     </validacao>
 
     <criterio_sucesso>
       - [ ] Arquivo criado
-      - [ ] FUNDAMENTAÇÃO + DISPOSITIVO + JUIZ FEDERAL
+      - [ ] FUNDAMENTAÇÃO + DISPOSITIVO + cargo do julgador
       - [ ] Acentos presentes
     </criterio_sucesso>
 
@@ -700,6 +695,12 @@ allowed-tools: Read Task Bash TodoWrite
   <!-- ETAPA 5: MERGE (Execução Direta pelo Orquestrador)              -->
   <!-- ═══════════════════════════════════════════════════════════════ -->
 
+    <checagem_citados>
+      Documentos citados e não lidos: Bash: python scripts/converter_autos.py citadas --workspace "$WORKSPACE" --doc "$NUMERO-analise.md" --doc "$NUMERO-fundamentacao.md"
+      → CITADAS_PENDENTES > 0 → seguir a seção "Documentos citados e não lidos" de
+      .claude/skills/converter-pdf/SKILL.md (descritor-visual + incorporar; regenerar a fundamentação (Etapa 4)
+      se o conteúdo lido corrigir/contradizer o que foi afirmado). EXTENSO → só informar ao usuário.
+    </checagem_citados>
   <etapa numero="5" nome="Merge">
     <config>
       <modelo>N/A - execução direta</modelo>
@@ -737,7 +738,7 @@ allowed-tools: Read Task Bash TodoWrite
          - Começa com "RELATÓRIO"?
          - Contém "FUNDAMENTAÇÃO"?
          - Contém "DISPOSITIVO"?
-         - Termina com "JUIZ FEDERAL"?
+         - Termina com "JUIZ(A) FEDERAL" ou "JUIZ(A) DE DIREITO"?
 
       5. **Atualizar TodoWrite:**
          - Marcar Etapa 5 como completed
@@ -758,7 +759,7 @@ allowed-tools: Read Task Bash TodoWrite
 
       [Local], [data].
 
-      JUIZ FEDERAL
+      [CARGO: JUIZ(A) FEDERAL ou JUIZ(A) DE DIREITO, conforme o ramo]
     </estrutura_esperada>
 
     <validacao>
@@ -768,7 +769,7 @@ allowed-tools: Read Task Bash TodoWrite
       | 2 | Começa "RELATÓRIO" | ERRO: relatório corrompido |
       | 3 | Contém "FUNDAMENTAÇÃO" | ERRO: fundamentação corrompida |
       | 4 | Contém "DISPOSITIVO" | ERRO: fundamentação incompleta |
-      | 5 | Termina "JUIZ FEDERAL" | ERRO: fundamentação incompleta |
+      | 5 | Termina "JUIZ(A) FEDERAL" ou "JUIZ(A) DE DIREITO" | ERRO: fundamentação incompleta |
     </validacao>
 
     <criterio_sucesso>
@@ -789,8 +790,14 @@ allowed-tools: Read Task Bash TodoWrite
 
   <etapa numero="6" nome="Finalização">
     <acao_orquestrador>
-      1. Marcar Etapa 6 como completed no TodoWrite
-      2. Exibir ao usuário:
+      1. Publicação no Google Docs (SÓ se a Etapa 5 validou os sinalizadores da sentença):
+         Read: .claude/skills/publicar-google-docs/SKILL.md — siga os passos.
+         Bash: python scripts/preparar_google_docs.py "$WORKSPACE" --numero "$NUMERO" --doc "sentenca.md=Sentença"
+         → criar um Doc NOVO por linha DOC na pasta "SuperJurista - Respostas da IA".
+         Drive indisponível → avisar e seguir ao resumo (não reprova o pipeline).
+      2. Marcar Etapa 6 como completed no TodoWrite
+      3. Exibir ao usuário (incluindo o link do Google Doc da sentença, ou o aviso de que
+         a publicação não ocorreu):
 
       ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
       PIPELINE MINUTAR PDF - Concluído
@@ -856,14 +863,14 @@ PIPELINE MINUTAR PDF v1.0 - Arquitetura de Injeção de Contexto
 │   ├── Agent: .claude/agents/analise/fundamentador-marmelstein.md
 │   ├── Entrada: relatório + análise + linha-tempo
 │   ├── Saída: $WORKSPACE/$NUMERO-fundamentacao.md
-│   └── Sinalizadores: "FUNDAMENTAÇÃO" + "DISPOSITIVO" + "JUIZ FEDERAL"
+│   └── Sinalizadores: "FUNDAMENTAÇÃO" + "DISPOSITIVO" + "JUIZ(A) FEDERAL" ou "JUIZ(A) DE DIREITO"
 │
 ├── ETAPA 5: Merge [EXECUÇÃO DIRETA]
 │   ├── Agent: NENHUM - orquestrador executa
 │   ├── Operação: Read + Read + Concatenar + Write
 │   ├── Entrada: relatório + fundamentação
 │   ├── Saída: $WORKSPACE/$NUMERO-sentenca.md
-│   └── Sinalizadores: "RELATÓRIO" ... "JUIZ FEDERAL"
+│   └── Sinalizadores: "RELATÓRIO" ... "JUIZ(A) FEDERAL" ou "JUIZ(A) DE DIREITO"
 │
 └── ETAPA 6: Finalização
     └── Orquestrador exibe resumo com caminhos completos

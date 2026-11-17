@@ -229,7 +229,12 @@ Intimem-se.
   | Posição | Texto Obrigatório |
   |---------|-------------------|
   | Início  | "RELATÓRIO" |
-  | Fim     | "JUIZ FEDERAL" ou "JUÍZA FEDERAL" ou "DESEMBARGADOR" ou "MINISTRO" |
+  | Fim     | "JUIZ FEDERAL" ou "JUÍZA FEDERAL" ou "JUIZ DE DIREITO" ou "JUÍZA DE DIREITO" ou "DESEMBARGADOR" ou "DESEMBARGADORA" ou "MINISTRO" ou "MINISTRA" |
+
+  Cargo conforme o ramo: Justiça Federal → "JUIZ(A) FEDERAL"; Justiça Estadual
+  (TJ) → "JUIZ(A) DE DIREITO"; 2º grau → "DESEMBARGADOR(A)"; tribunais superiores
+  → "MINISTRO(A)". Identificar o ramo pelo órgão julgador e pelo número CNJ
+  (segmento J: 4 = Federal, 8 = Estadual).
 </sinalizadores>
 
 <conhecimento_dominio>

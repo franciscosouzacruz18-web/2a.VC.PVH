@@ -43,18 +43,46 @@ O trabalho é feito só com o PDF. Não acessar o PJe nem pedir acesso ao navega
    ```bash
    python3 -I .claude/skills/leitura-autos-pdf-pje/scripts/mapear_autos.py <caminho>/autos.pdf --base data/gabinete
    ```
-   O script lê o número CNJ na capa, cria `data/gabinete/<CNJ>/`, copia o PDF como `autos.pdf` e grava ali o mapa. A primeira linha da saída é `WORKSPACE: ...`. Ler o `mapa.md` inteiro: ele lista cada documento com ID, data, descrição, páginas do PDF, signatário e alertas, e termina com os possíveis comandos dirigidos à IA. No Windows, usar `python` em vez de `python3`.
+   Autos divididos em partes (limite de páginas do PJe ou do upload): passar todas as partes de
+   uma vez — o script as une em ordem (pelo número final do nome: `-1.pdf`, `-2.pdf`...) num só
+   `autos.pdf`. O script lê o número CNJ na capa, cria `data/gabinete/<CNJ>/`, copia o PDF como `autos.pdf` e grava ali o mapa. A primeira linha da saída é `WORKSPACE: ...`. Ler o `mapa.md` inteiro: ele lista cada documento com ID, data, descrição, páginas do PDF, signatário e alertas, e termina com os possíveis comandos dirigidos à IA. No Windows, usar `python` em vez de `python3`.
+1.5. **OCR e triagem visual (script).**
+   ```bash
+   python3 scripts/converter_autos.py ocr --workspace data/gabinete/<CNJ>
+   ```
+   Roda OCR (Tesseract, português) nas páginas sem texto — o carimbo do PJe não conta como
+   texto — e mede a confiança de cada página. OCR de **confiança alta** entra em
+   `docs/<ID>.txt` e no `processo.txt`, logo após o marcador da página, entre
+   `[TEXTO POR OCR — confiança N%]` e `[FIM DO OCR]`. O que o OCR não resolve (manuscrito,
+   foto, print, digitalização ruim) vai para `<CNJ>-paginas-visuais.md`, com ID e página do
+   PDF. Ignora timbre de escritório, marca d'água e logotipos. Leva cerca de 5 minutos para
+   500 páginas.
 2. **Autuação.** Ler `capa.txt` e registrar classe, valor, gratuidade, tutela, segredo, prioridade, partes e advogados.
 3. **Texto por documento.** Ler `docs/<ID>.txt`. Cada página vem marcada como `[pág. N | PDF p. X]`.
    - Ler na íntegra a inicial, as emendas, todas as decisões e despachos, a contestação, a réplica, as especificações de provas, as certidões e as petições posteriores.
    - Ler os documentos de prova na medida do que a análise exige.
    - Para documentos longos, usar o Read com `offset`/`limit` ou `grep -n`, sem carregar o PDF inteiro no contexto.
-4. **Páginas só com imagem** (alerta "só imagem").
+4. **Páginas que pedem leitura visual** — a lista é o `<CNJ>-paginas-visuais.md` do passo 1.5
+   (mais precisa que os alertas "só imagem"/"conferir prints" do mapa, que não descontam timbres
+   nem consideram o OCR já feito). Leitura visual completa só quando a tarefa depende das provas
+   (sentença, análise probatória) ou quando o usuário pedir; nas demais, ler as páginas que a
+   tarefa usar. Em qualquer caso, **documento citado é documento lido**: antes de entregar,
+   `python3 scripts/converter_autos.py citadas --workspace data/gabinete/<CNJ> --doc <minuta>`
+   aponta páginas citadas ainda não lidas.
+   - Poucas páginas: ler aqui mesmo, como abaixo.
+   - Muitas páginas: despachar o agente `descritor-visual` com as linhas `LER:` (até ~60 páginas
+     por agente, em paralelo), cabeçalho `## PDF p. X` por página, e incorporar com
+     `python3 scripts/converter_autos.py incorporar --workspace data/gabinete/<CNJ>`.
+   Leitura manual de uma página:
    - Renderizar: `pdftoppm -r 110 -f X -l X -png autos.pdf <workspace>/img/v`.
    - Abrir a imagem com Read e ler campos, datas, valores, assinaturas e carimbos.
    - Para números, datas, CPFs e valores, ampliar o recorte: `pdftoppm -r 200 -f X -l X -x <x> -y <y> -W <largura> -H <altura> -png ...`.
-5. **Páginas com texto e imagem** (alerta "conferir prints/tabelas"). Renderizar e olhar: podem ser prints de sistemas, TOIs, ARs, tabelas de custas ou trechos de contrato que a parte usa como prova.
-6. **OCR só como apoio.** `tesseract <png> - -l por` (ou `-l eng`, se não houver português) ajuda a localizar termos em muitas páginas escaneadas. O OCR erra dígitos (ex.: leu "10.468.386" onde a imagem diz "10.466.386"). Nenhum valor, data ou número sai do OCR sem conferência visual. Pela mesma razão, o `processo.txt` do `converter-pdf` (OCR) não substitui esta leitura.
+5. **Páginas com texto e imagem** (na lista do passo 1.5 como "contém imagem relevante"). Olhar a imagem: podem ser prints de sistemas, TOIs, ARs, tabelas de custas ou trechos de contrato que a parte usa como prova.
+6. **OCR por confiança.** O texto marcado `[TEXTO POR OCR — confiança N%]` (confiança alta)
+   vale como texto do documento e pode ser usado e citado como os demais, informando que a
+   página é digitalizada. O marcado `BAIXA CONFIANÇA` não serve de fonte: a página vai para a
+   leitura visual. O `processo.txt` do `converter-pdf` (pdf_para_txt) continua sem servir de
+   base, porque apaga os rodapés com os IDs.
 7. **Busca transversal.** Rodar `grep -n -i -E` em `docs/*.txt` com termos do caso, por exemplo:
    - partes do processo: gratuid, custas, valor da causa, tutela, liminar, emenda, citação, endereço;
    - provas: requer, pugna, testemunh, rol, perícia, depoimento;
@@ -74,9 +102,11 @@ No workspace `data/gabinete/<CNJ>/`:
 - `mapa.json`: os mesmos dados (usado pelo gate `scripts/verificar_minuta_gabinete.py` para conferir os IDs citados);
 - `docs/<ID>.txt`: texto de cada documento;
 - `capa.txt`: autuação e índice do PJe;
+- `<CNJ>-paginas-visuais.md` / `.json` (passo 1.5): páginas para leitura visual, com ID;
+- `<CNJ>-descricoes-visuais*.md`: transcrições da leitura visual (incorporadas por `incorporar`);
 - `processo.txt`: texto integral com cabeçalho `===== ID ... =====` por documento. É a entrada dos pipelines do SuperJurista (`/relatar-processo`, `/pipeline-probatica` etc.) e o corpus do gate de citações `scripts/verificar_citacoes.py`. Ao contrário do `converter-pdf`, que apaga os rodapés do PJe, ele preserva o ID de cada página.
 
-Dependências: `pdftotext`, `pdfinfo` e `pdfimages` (poppler-utils); `pypdf` ou `PyPDF2` para a varredura de texto fora da página (sem eles, o mapa avisa que essa varredura não rodou). No Windows, o script procura o poppler em `~/poppler/` ou na variável `POPPLER_PATH`.
+Dependências: `pdftotext`, `pdfinfo`, `pdfimages` e `pdfunite` (poppler-utils); para o passo 1.5, `pdfplumber` e Tesseract com português (`tesseract-ocr-por`) — sem Tesseract, o script avisa e todas as páginas escaneadas vão para a leitura visual; `pypdf` ou `PyPDF2` para a varredura de texto fora da página (sem eles, o mapa avisa que essa varredura não rodou). No Windows, o script procura o poppler em `~/poppler/` ou na variável `POPPLER_PATH`.
 
 A pasta `data/gabinete/` fica fora do git (`.gitignore`): os autos e as minutas contêm dados pessoais das partes.
 

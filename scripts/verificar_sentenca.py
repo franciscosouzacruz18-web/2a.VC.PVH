@@ -51,6 +51,9 @@ import unicodedata
 
 # etapa -> (sufixo do arquivo, inicio, fim, contem[], tamanho mínimo em chars)
 # Âncoras JÁ normalizadas (minúsculas, sem acento) — só o documento é normalizado.
+# `fim` pode ser str ou tupla (casa se QUALQUER alternativa aparecer no fecho).
+# Cargo do julgador: Justiça Federal (J=4) ou Estadual (J=8), juiz ou juíza.
+FIM_JULGADOR = ("juiz federal", "juiza federal", "juiz de direito", "juiza de direito")
 ETAPAS = {
     "linha-tempo": ("-linha-tempo.md", "# linha do tempo processual",
                     "e o que satisfaz extrair dos autos.",
@@ -62,9 +65,9 @@ ETAPAS = {
     "analise": ("-analise.md", "vamos comecar. preciso pensar profundamente sobre esse caso.",
                 "pronto.", [], 500),
     "fundamentacao": ("-fundamentacao.md", "fundamentacao",
-                      "juiz federal", ["dispositivo"], 500),
+                      FIM_JULGADOR, ["dispositivo"], 500),
     "sentenca": ("-sentenca.md", "relatorio",
-                 "juiz federal", ["fundamentacao", "dispositivo"], 1000),
+                 FIM_JULGADOR, ["fundamentacao", "dispositivo"], 1000),
 }
 TRILHOS_VALIDOS = ("pesquisa", "probatica")
 JANELA_ESCALAR = 600  # o fecho ESCALAR mora no FINAL do documento (contrato C3)
@@ -88,8 +91,10 @@ def _conferir(texto, inicio, fim, contem, minimo, checar_fim=True):
         problemas.append(f"curto demais ({len(texto)} chars < {minimo})")
     if inicio not in n[:400]:
         problemas.append(f"não abre com o marcador ({inicio!r})")
-    if checar_fim and fim not in n[-400:]:
-        problemas.append(f"não fecha com o marcador ({fim!r})")
+    fins = (fim,) if isinstance(fim, str) else tuple(fim)
+    if checar_fim and not any(f in n[-400:] for f in fins):
+        alvo = fins[0] if len(fins) == 1 else " | ".join(fins)
+        problemas.append(f"não fecha com o marcador ({alvo!r})")
     for c in contem:
         if c not in n:
             problemas.append(f"sem a seção obrigatória ({c!r})")

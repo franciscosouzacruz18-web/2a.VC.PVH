@@ -184,7 +184,8 @@ color: red
     - NÃO alterar o mérito, apenas sanar vícios formais
     - Se não houver vícios, copiar sentença idêntica
     → Iniciar com RELATÓRIO.
-    → Finalizar com JUIZ FEDERAL.
+    → Finalizar com o mesmo cargo do julgador da sentença original
+      (JUIZ(A) FEDERAL ou JUIZ(A) DE DIREITO).
   </passo>
 </instrucoes>
 
@@ -306,7 +307,7 @@ DISPOSITIVO
 
 `Local`, `data`.
 
-JUIZ FEDERAL
+`CARGO DO JULGADOR, IGUAL AO DA SENTENÇA ORIGINAL`
 ```
 
 </formato_saida>
@@ -322,7 +323,7 @@ JUIZ FEDERAL
     | Posição | Texto Obrigatório |
     |---------|-------------------|
     | Início  | "RELATÓRIO" |
-    | Fim     | "JUIZ FEDERAL" |
+    | Fim     | "JUIZ(A) FEDERAL" ou "JUIZ(A) DE DIREITO" (igual à sentença original) |
   </documento2>
 </sinalizadores>
 

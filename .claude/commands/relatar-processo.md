@@ -409,6 +409,14 @@ allowed-tools: Read Task Bash TodoWrite
   <!-- ETAPA 3: FINALIZAÇÃO                                            -->
   <!-- ═══════════════════════════════════════════════════════════════ -->
 
+  <!-- Checagem antes da finalização -->
+  <checagem_citados>
+      Documentos citados e não lidos: Bash: python scripts/converter_autos.py citadas --workspace "$WORKSPACE" --doc "$NUMERO-linha-tempo.md" --doc "$NUMERO-relatorio.md"
+      → CITADAS_PENDENTES > 0 → seguir a seção "Documentos citados e não lidos" de
+      .claude/skills/converter-pdf/SKILL.md (descritor-visual + incorporar; regenerar o relatório (Etapa 2)
+      se o conteúdo lido corrigir/contradizer o que foi afirmado). EXTENSO → só informar ao usuário.
+  </checagem_citados>
+
   <etapa numero="3" nome="Finalização">
     <acao_orquestrador>
       1. Marcar Etapa 3 como completed no TodoWrite
