@@ -1,7 +1,7 @@
 ---
 description: Pipeline de revisão de minuta - 5 revisores em paralelo, consolidação robustecida e gate de citações em duas passadas (v3.0)
 argument-hint: <caminho-da-minuta | caminho-da-pasta>
-allowed-tools: Read Task Bash TodoWrite
+allowed-tools: Read Task Bash TodoWrite mcp__Google_Drive__search_files mcp__Google_Drive__create_file
 ---
 
 # Orquestrador: Pipeline de Revisão de Minuta v3.0
@@ -277,8 +277,14 @@ allowed-tools: Read Task Bash TodoWrite
            (invólucro da Etapa 2) com as linhas [ERRO] anexadas como "CITAÇÕES SEM LASTRO
            REMANESCENTES — remova ou lastreie cada uma", revalidar (--etapa robustecida) e
            re-rodar este re-gate; máx 2 redespachos; persistindo → PARAR e reportar.
-      3. Resumo de 1 tela ao usuário, SEM transcrever conteúdo dos relatórios:
+      3. Publicação no Google Docs (SÓ depois dos gates acima com exit 0):
+         Read: .claude/skills/publicar-google-docs/SKILL.md — siga os passos.
+         Bash: python scripts/preparar_google_docs.py "$WORKSPACE" --doc "minuta-robustecida.md=Minuta Robustecida"
+         → criar um Doc NOVO por linha DOC na pasta "SuperJurista - Respostas da IA".
+         Drive indisponível → avisar e seguir ao resumo (não reprova o pipeline).
+      4. Resumo de 1 tela ao usuário, SEM transcrever conteúdo dos relatórios:
          - Processo ($NUMERO), $MINUTA e $WORKSPACE
+         - Link do Google Doc da minuta robustecida (ou aviso de que a publicação não ocorreu)
          - Artefatos: os 5 relatórios de revisão (marcando REAPROVEITADO vs gerado agora e
            os INDISPONÍVEIS) e $NUMERO-minuta-robustecida.md (o PRINCIPAL)
          - Citações: resultado das duas passadas (nº de [ERRO] na 1ª passada; "0 sem lastro"

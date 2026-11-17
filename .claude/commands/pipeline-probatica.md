@@ -1,7 +1,7 @@
 ---
 description: Pipeline de análise probatória tríplice (Pearl + Haack + FBD) com síntese consolidada (v3.0)
 argument-hint: <numero-processo | caminho-da-pasta>
-allowed-tools: Read Task Bash TodoWrite
+allowed-tools: Read Task Bash TodoWrite mcp__Google_Drive__search_files mcp__Google_Drive__create_file
 ---
 
 # Orquestrador: Pipeline de Análise Probatória v3.0
@@ -230,8 +230,14 @@ allowed-tools: Read Task Bash TodoWrite
     <acao_orquestrador>
       1. Gate final: Bash: python scripts/verificar_probatica.py "$WORKSPACE" --gate
          (exit 1 → algo regrediu; reportar o output e PARAR).
-      2. Resumo de 1 tela ao usuário, SEM transcrever conteúdo dos documentos:
+      2. Publicação no Google Docs (SÓ depois dos gates acima com exit 0):
+         Read: .claude/skills/publicar-google-docs/SKILL.md — siga os passos.
+         Bash: python scripts/preparar_google_docs.py "$WORKSPACE" --doc "probatica-consolidado.md=Síntese Probatória"
+         → criar um Doc NOVO por linha DOC na pasta "SuperJurista - Respostas da IA".
+         Drive indisponível → avisar e seguir ao resumo (não reprova o pipeline).
+      3. Resumo de 1 tela ao usuário, SEM transcrever conteúdo dos documentos:
          - Processo ($NUMERO) e $WORKSPACE
+         - Link do Google Doc da síntese probatória (ou aviso de que a publicação não ocorreu)
          - Os 5 artefatos: $NUMERO-inventario.md, $NUMERO-pearl.md, $NUMERO-haack.md,
            $NUMERO-probatica-fbd.md e $NUMERO-probatica-consolidado.md (o PRINCIPAL) —
            marcando o que foi REAPROVEITADO da execução anterior vs gerado agora.

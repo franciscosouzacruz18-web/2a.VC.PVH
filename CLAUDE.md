@@ -41,6 +41,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 │   ├── converter-pdf/  # Conversão PDF→TXT com OCR híbrido
 │   ├── capturar-sessao-pje/  # Captura sessão via Chrome MCP
 │   ├── criar-mcp-precedente/ # Criação de MCPs de jurisprudência
+│   ├── publicar-google-docs/ # Etapa final: publica saídas como Google Docs no Drive
 │   └── fork-terminal/  # Execução paralela em terminais
 └── mcp-servers/        # SERVIDORES MCP LOCAIS (registrados no .mcp.json da raiz)
     ├── bnp-api/            # Banco Nacional de Precedentes (STF/STJ, CNJ)
@@ -52,7 +53,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 scripts/                # GATES DETERMINÍSTICOS (v3.0)
 ├── verificar_pipeline.py   # Motor genérico de validação por âncoras
 ├── verificar_sentenca.py   # Gate do pipeline-sentenca (varredura/--etapa/--gate)
-└── merge_sentenca.py       # Merge da sentença por script (sem LLM)
+├── merge_sentenca.py       # Merge da sentença por script (sem LLM)
+├── preparar_google_docs.py # Prepara saídas para o Google Docs (MD→HTML + referência de upload)
+└── md_para_html.py         # Conversor Markdown→HTML usado na publicação
 
 data/                   # SAÍDAS DO SISTEMA — o ÚNICO destino canônico de saída
 ├── sentenca/           # Processos para sentença
@@ -212,6 +215,14 @@ motor genérico `scripts/verificar_pipeline.py`):
 Se uma etapa falhar: REGENERAR com o motivo do gate anexado (máx 2 tentativas). Molde vivo:
 `.claude/commands/pipeline-sentenca.md`. Pipelines antigos ainda validam por frase-âncora
 lida; a meta é migrá-los ao gate por script.
+
+### Publicação no Google Docs
+
+Os pipelines de embargos, sentença, revisão e probática terminam publicando a saída
+principal como Google Doc NOVO na pasta "SuperJurista - Respostas da IA" do Drive
+(criada se não existir), seguindo `.claude/skills/publicar-google-docs/SKILL.md`. Só roda
+após o gate final com exit 0; o `.md` local continua sendo a fonte canônica. Drive
+indisponível não reprova o pipeline.
 
 ### Múltiplos Processos na Mesma Sessão (v3.0)
 

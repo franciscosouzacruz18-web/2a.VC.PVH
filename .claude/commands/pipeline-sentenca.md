@@ -1,7 +1,7 @@
 ---
 description: Pipeline completo de sentença judicial v3.1 - triagem cognitiva, trilhos condicionais de pesquisa/probática e regime verbatim de citações
 argument-hint: caminho-do-processo
-allowed-tools: Read Task Bash TodoWrite
+allowed-tools: Read Task Bash TodoWrite mcp__Google_Drive__search_files mcp__Google_Drive__create_file
 ---
 
 # Orquestrador: Pipeline de Sentença v3.1
@@ -483,8 +483,14 @@ allowed-tools: Read Task Bash TodoWrite
          "--doc -sentenca.md" com o valor separado por espaço.)
          Exit 1 → VOLTAR à Etapa 4 (regenerar a fundamentação com a lista de [ERRO] anexada e
          re-mergear na Etapa 5) — MÁXIMO 1 volta; persistindo, PARAR com o output do gate.
-      3. Resumo ao usuário:
+      3. Publicação no Google Docs (SÓ depois dos gates acima com exit 0):
+         Read: .claude/skills/publicar-google-docs/SKILL.md — siga os passos.
+         Bash: python scripts/preparar_google_docs.py "$WORKSPACE" --doc "sentenca.md=Sentença"
+         → criar um Doc NOVO por linha DOC na pasta "SuperJurista - Respostas da IA".
+         Drive indisponível → avisar e seguir ao resumo (não reprova o pipeline).
+      4. Resumo ao usuário:
          - Número do processo e caminho da sentença final ($WORKSPACE/$NUMERO-sentenca.md)
+         - Link do Google Doc da sentença (ou aviso de que a publicação não ocorreu)
          - ROTA tomada (se direta, citar a linha "JUSTIFICATIVA: ..." impressa pelo --rota) e
            trilhos rodados (2.6/2.7 e eventual escalada da Etapa 3) — se a saída do --rota não
            estiver no contexto (ex.: pulo direto da Etapa 0 para cá), obtê-la por:

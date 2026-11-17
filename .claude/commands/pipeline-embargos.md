@@ -225,58 +225,18 @@ allowed-tools: Read Write Task TodoWrite Bash Glob mcp__Google_Drive__search_fil
   </passo>
 
   <passo numero="3" nome="Publicar no Google Docs">
-    **Objetivo:** Gravar a minuta e a análise como Google Docs NOVOS, numa pasta
-    própria do Drive para respostas da IA. Os arquivos .md locais continuam sendo
-    a fonte canônica (gates); o Docs é a cópia de trabalho do magistrado.
+    **Objetivo:** Gravar a minuta e a análise como Google Docs NOVOS na pasta
+    "SuperJurista - Respostas da IA" (criada se não existir). I/O determinístico:
+    o orquestrador executa, sem subagente e sem ler o conteúdo.
 
-    Esta etapa é I/O determinístico — o orquestrador a executa diretamente,
-    sem subagente e sem reescrever o conteúdo.
-
-    1. Converter Markdown → HTML (script, sem LLM):
+    1. Read: .claude/skills/publicar-google-docs/SKILL.md — siga os passos.
+    2. Preparar:
        ```bash
-       python scripts/md_para_html.py --input $WORKSPACE/$NUMERO-embargos-minuta.md --output $WORKSPACE/$NUMERO-embargos-minuta.html
-       python scripts/md_para_html.py --input $WORKSPACE/$NUMERO-embargos-analise.md --output $WORKSPACE/$NUMERO-embargos-analise.html
+       python scripts/preparar_google_docs.py "$WORKSPACE" --doc "embargos-minuta.md=Embargos - Minuta" --doc "embargos-analise.md=Embargos - Análise"
        ```
-
-    2. Localizar a pasta `$PASTA_DRIVE = "SuperJurista - Respostas da IA"`:
-       ```
-       mcp__Google_Drive__search_files
-         query: title = 'SuperJurista - Respostas da IA' and mimeType = 'application/vnd.google-apps.folder' and trashed = false and owner = 'me'
-         excludeContentSnippets: true
-       ```
-       - 1 resultado → usar seu id como `$PASTA_ID`.
-       - 0 resultados → criar (uma única vez) e usar o id retornado:
-         ```
-         mcp__Google_Drive__create_file
-           title: SuperJurista - Respostas da IA
-           contentMimeType: application/vnd.google-apps.folder
-         ```
-       - 2+ resultados → usar o mais antigo e avisar o usuário da duplicidade.
-       - NUNCA criar pasta por processo nem mover/apagar arquivos existentes.
-
-    3. Criar os Docs (sempre arquivo NOVO; nunca sobrescrever um Doc anterior):
-       ```
-       mcp__Google_Drive__create_file
-         title: $NUMERO - Embargos - Minuta ($DATA)
-         parentId: $PASTA_ID
-         contentMimeType: text/html
-         textContent: [conteúdo de $NUMERO-embargos-minuta.html]
-
-       mcp__Google_Drive__create_file
-         title: $NUMERO - Embargos - Análise ($DATA)
-         parentId: $PASTA_ID
-         contentMimeType: text/html
-         textContent: [conteúdo de $NUMERO-embargos-analise.html]
-       ```
-       `$DATA` = data de hoje no formato AAAA-MM-DD (distingue reexecuções).
-
-    4. Validar: cada chamada retornou `id` e o `mimeType` é
-       `application/vnd.google-apps.document`. Se o Drive falhar (conector
-       desligado/sem autenticação), NÃO repetir em laço: reportar ao usuário,
-       informar que os .md locais estão prontos e encerrar sem erro de pipeline.
-
-    5. Registrar os links (`https://docs.google.com/document/d/<id>/edit`) e
-       incluí-los no relatório final.
+    3. Criar um Doc NOVO por linha DOC (pasta localizada/criada conforme a skill).
+    4. Drive indisponível → avisar que os .md locais estão prontos e encerrar sem erro.
+    5. Incluir os links dos Docs no relatório final.
 
     **Mensagem de progresso:**
     ```

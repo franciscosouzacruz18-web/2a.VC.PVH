@@ -10,6 +10,8 @@ Rules (deterministic, no LLM):
 - "#", "##", "###" headings become <h1>/<h2>/<h3>.
 - "---" separators are dropped.
 - **bold** -> <b>, *italic* -> <i>.
+- Markdown tables (| a | b |) -> bordered <table> (header row as <th>).
+- "- item" / "1. item" lists -> <ul>/<ol>; "> text" -> indented quote block.
 - Blank lines separate paragraphs; consecutive lines inside a paragraph are
   joined with <br> (keeps signature blocks on separate lines).
 - Body paragraphs are justified; the signature block (last line starting
@@ -54,12 +56,70 @@ def convert(md: str, title: str = "") -> str:
             out.append(f"<p {style}>" + "<br>".join(inline(l) for l in block) + "</p>")
             block.clear()
 
+    table: list[str] = []
+    items: list[tuple[str, str]] = []  # (tag, text)
+    quote: list[str] = []
+
+    def flush_table():
+        if not table:
+            return
+        rows = [[c.strip() for c in r.strip().strip("|").split("|")] for r in table]
+        rows = [r for r in rows if not all(re.fullmatch(r":?-{2,}:?", c) for c in r if c)]
+        cell = 'style="border: 1px solid #999; padding: 4px; vertical-align: top;"'
+        html_rows = []
+        for i, r in enumerate(rows):
+            tag = "th" if i == 0 and len(table) > 1 and re.search(r"-{2,}", table[1]) else "td"
+            html_rows.append("<tr>" + "".join(f"<{tag} {cell}>{inline(c)}</{tag}>" for c in r) + "</tr>")
+        out.append('<table style="border-collapse: collapse; width: 100%;">' + "".join(html_rows) + "</table>")
+        table.clear()
+
+    def flush_items():
+        if not items:
+            return
+        tag = items[0][0]
+        out.append(f"<{tag}>" + "".join(f"<li>{inline(t)}</li>" for _, t in items) + f"</{tag}>")
+        items.clear()
+
+    def flush_quote():
+        if quote:
+            out.append('<p style="text-align: justify; margin-left: 4cm; font-size: 10pt;">'
+                       + "<br>".join(inline(l) for l in quote) + "</p>")
+            quote.clear()
+
+    def flush_all():
+        flush()
+        flush_table()
+        flush_items()
+        flush_quote()
+
     for raw in md.splitlines():
         line = raw.rstrip()
         stripped = line.strip()
         if not stripped:
-            flush()
+            flush_all()
             continue
+        if stripped.startswith("|"):
+            flush()
+            flush_items()
+            flush_quote()
+            table.append(stripped)
+            continue
+        flush_table()
+        m = re.match(r"^([-*+]|\d+[.)])\s+(.*)$", stripped)
+        if m and not re.fullmatch(r"-{3,}|\*{3,}", stripped):
+            flush()
+            flush_quote()
+            tag = "ol" if m.group(1)[0].isdigit() else "ul"
+            if items and items[0][0] != tag:
+                flush_items()
+            items.append((tag, m.group(2)))
+            continue
+        flush_items()
+        if stripped.startswith(">"):
+            flush()
+            quote.append(stripped.lstrip(">").strip())
+            continue
+        flush_quote()
         if re.fullmatch(r"-{3,}|\*{3,}|_{3,}", stripped):
             flush()
             continue
@@ -74,7 +134,7 @@ def convert(md: str, title: str = "") -> str:
             out.append(f'<h2 style="text-align: center;">{inline(stripped)}</h2>')
             continue
         block.append(stripped)
-    flush()
+    flush_all()
 
     head = f"<title>{html.escape(title)}</title>" if title else ""
     return (
