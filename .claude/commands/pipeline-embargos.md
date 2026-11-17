@@ -80,7 +80,7 @@ allowed-tools: Read Write Task TodoWrite Bash Glob
   | Etapa | Início | Fim |
   |-------|--------|-----|
   | Análise | "# Análise de Embargos de Declaração" | "Análise de embargos concluída." |
-  | Decisão | "RELATÓRIO" | "JUIZ FEDERAL" ou "DESEMBARGADOR" ou "MINISTRO" |
+  | Decisão | "RELATÓRIO" | "JUIZ(A) FEDERAL" ou "JUIZ(A) DE DIREITO" ou "DESEMBARGADOR(A)" ou "MINISTRO(A)" |
 </sinalizadores>
 
 <instrucoes>
