@@ -34,8 +34,6 @@ Thumbs.db
 # Processos e saidas do sistema: ficam SO no computador local (autos, relatorios, minutas)
 data/
 
-# Gerado por instalar.py com o caminho de cada computador
-.mcp.json
 
 # Arquivos de sessao do PJe
 pje_session*.json

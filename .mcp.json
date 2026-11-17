@@ -1,0 +1,34 @@
+{
+  "mcpServers": {
+    "bnp-api": {
+      "command": "python",
+      "args": [
+        ".claude/mcp-servers/bnp-api/server.py"
+      ]
+    },
+    "cjf-jurisprudencia": {
+      "command": "python",
+      "args": [
+        ".claude/mcp-servers/cjf-jurisprudencia/server.py"
+      ]
+    },
+    "tcu-jurisprudencia": {
+      "command": "python",
+      "args": [
+        ".claude/mcp-servers/tcu-jurisprudencia/server.py"
+      ]
+    },
+    "tjsc-eproc": {
+      "command": "python",
+      "args": [
+        ".claude/mcp-servers/tjsc-eproc/server.py"
+      ]
+    },
+    "tnu-eproc": {
+      "command": "python",
+      "args": [
+        ".claude/mcp-servers/tnu-eproc/server.py"
+      ]
+    }
+  }
+}
