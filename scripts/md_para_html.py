@@ -41,6 +41,7 @@ SIGNATURE_RE = re.compile(r"^(JUIZ|JUÍZA|DESEMBARGADOR|MINISTRO|MINISTRA)\b", r
 
 def inline(text: str) -> str:
     text = html.escape(text, quote=False)
+    text = re.sub(r"\*\*\*(.+?)\*\*\*", r"<b><i>\1</i></b>", text)
     text = re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", text)
     text = re.sub(r"(?<![\*\w])\*(?!\s)(.+?)(?<!\s)\*(?![\*\w])", r"<i>\1</i>", text)
     return text
