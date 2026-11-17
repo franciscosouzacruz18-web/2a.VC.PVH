@@ -27,3 +27,8 @@ __pycache__/
 *.pyc
 .DS_Store
 Thumbs.db
+
+# Gabinete TJRO: autos, mapas e minutas (dados pessoais das partes; NUNCA versionar)
+data/gabinete/*
+!data/gabinete/.gitkeep
+.env

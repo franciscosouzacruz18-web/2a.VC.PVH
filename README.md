@@ -8,6 +8,24 @@ O sistema automatiza as tarefas mais repetitivas do trabalho judicial: extrair i
 
 E importante destacar: o SuperJurista assiste, nao substitui. O magistrado mantem o controle integral sobre o resultado. Toda minuta gerada e uma proposta que deve ser revisada, ajustada e validada pelo julgador antes de qualquer utilizacao. O sistema e uma ferramenta de apoio -- a decisao final e sempre humana.
 
+## Uso no gabinete da 2ª Vara Cível de Porto Velho (TJRO)
+
+Este repositório traz, além do SuperJurista de fábrica (feito para a Justiça Federal), o perfil de
+trabalho do gabinete. As regras completas estão no `CLAUDE.md`, seção "Perfil de Trabalho Ativo".
+O fluxo de trabalho é este:
+
+1. Envie o PDF consolidado dos autos baixado do PJe (sem acesso ao PJe pelo assistente).
+2. A skill `leitura-autos-pdf-pje` cria `data/gabinete/<número CNJ>/` com o mapa dos documentos por ID,
+   o texto de cada documento e o alerta de comandos dirigidos à IA.
+3. Peça a tarefa: triagem (`triagem-processual-pje`), saneadora (`minuta-decisao-saneadora`),
+   relatório (`relatorio-padrao-sentenca-saneador`), fundamentação tópico a tópico
+   (`fundamentacao-de-sentenca`) ou revisão antes da assinatura (`revisao-de-minuta-ruidos-e-vicios`).
+4. Toda minuta passa pelo gate `scripts/verificar_minuta_gabinete.py`, que confere ruídos, fecho,
+   prazos e se cada ID citado existe nos autos.
+
+A pasta `data/gabinete/` não vai para o git, porque contém dados pessoais das partes. A base de
+conhecimento do gabinete (Lei estadual 3.896/2016 e precedentes conferidos) fica em `docs/gabinete/`.
+
 ## Pre-requisitos
 
 Antes de comecar, certifique-se de que os seguintes programas estao instalados no seu computador:

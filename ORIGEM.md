@@ -20,3 +20,19 @@ Correspondência com o scaffold (cópia sem alteração):
    lugar onde o repositório for clonado. O repositório `superjurista` usa o mesmo formato.
 2. **`data/sentenca/.gitkeep` e `data/decisao/.gitkeep`**, porque o git não guarda pastas vazias.
 3. **`LICENSE`** (MIT) do original e este `ORIGEM.md`.
+
+## Camada do gabinete (acrescentada depois)
+
+Sobre a base de fábrica foi acrescentado o perfil de trabalho do gabinete da 2ª Vara Cível de
+Porto Velho (TJRO). A camada é aditiva: nenhum agente, comando, script ou skill de fábrica foi
+alterado, para que uma atualização do scaffold continue simples. Arquivos da camada:
+
+| Arquivo | Conteúdo |
+| --- | --- |
+| `CLAUDE.md` (seção "Perfil de Trabalho Ativo") | Contexto de trabalho do gabinete e matriz de precedência sobre o perfil federal; ajustes nas Iron Laws 1 e 2, na estrutura e nas dependências |
+| `.claude/skills/leitura-autos-pdf-pje/` | Skill de leitura + `scripts/mapear_autos.py` (mapa por ID, workspace, `processo.txt` com IDs, varredura de comandos em texto oculto e metadados) |
+| `.claude/skills/triagem-processual-pje/`, `minuta-decisao-saneadora/`, `relatorio-padrao-sentenca-saneador/`, `fundamentacao-de-sentenca/`, `revisao-de-minuta-ruidos-e-vicios/` | Skills do gabinete, com texto original preservado e uma seção final de integração |
+| `scripts/verificar_minuta_gabinete.py` | Gate determinístico da minuta (ruídos, IDs × mapa, fecho, prazos) |
+| `docs/gabinete/` | Base de conhecimento (Lei 3.896/2016, precedentes conferidos) |
+| `data/gabinete/.gitkeep` e `.gitignore` | Workspace dos processos do TJRO, fora do git; `.env` também passou a ser ignorado |
+
