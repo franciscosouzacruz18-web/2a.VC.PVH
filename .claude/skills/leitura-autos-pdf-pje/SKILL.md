@@ -39,6 +39,19 @@ O trabalho é feito só com o PDF. Não acessar o PJe nem pedir acesso ao navega
 
 ## 3. Fluxo de leitura
 
+**Autos acima de 100 páginas.** O anexo do app do Claude recusa PDF com mais de 100 páginas
+("tem N páginas, acima do limite de 100 páginas"). Dois caminhos, sem perda:
+- **Pelo Google Drive (recomendado):** o usuário põe o PDF inteiro em qualquer pasta do Drive e
+  informa o nome ou o link. Localizar com `mcp__Google_Drive__search_files`
+  (`title contains '<CNJ>' and mimeType = 'application/pdf'`) ou pelo ID do link, e baixar com
+  `mcp__Google_Drive__download_file_content` (`fileId`). O conector grava o PDF em disco e
+  informa o caminho ("saved to ..."); o conteúdo não passa pelo contexto. Usar esse caminho no
+  passo 1, como `<caminho>/autos.pdf`.
+- **Em partes:** o usuário divide o PDF em partes de até 100 páginas (no navegador: Imprimir →
+  Páginas 1-100 → Salvar como PDF; repetir para 101-200 etc.) e anexa todas, em uma ou mais
+  mensagens. O passo 1 une as partes em ordem.
+Evitar sites de terceiros para dividir o PDF: os autos têm dados pessoais das partes.
+
 1. **Mapear e criar o workspace.**
    ```bash
    python3 -I .claude/skills/leitura-autos-pdf-pje/scripts/mapear_autos.py <caminho>/autos.pdf --base data/gabinete
