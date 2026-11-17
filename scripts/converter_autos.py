@@ -29,7 +29,12 @@ Deterministic (no LLM). Two subcommands:
              Idempotent: previous blocks are replaced. Exit 1 if a flagged page has
              no description or a description points to a page that does not exist.
 
+  pendentes  Report flagged pages that still have no visual description, with the
+             LER lines to read them (used by evidence pipelines before they start):
+               VISUAIS_PENDENTES: <n> de <total>
+
 Usage:
+    python scripts/converter_autos.py pendentes --workspace data/decisao/<numero>
     python scripts/converter_autos.py converter --workspace data/decisao/<numero> \
         parte-1.pdf parte-2.pdf ...
     python scripts/converter_autos.py incorporar --workspace data/decisao/<numero>
@@ -270,6 +275,20 @@ def cmd_converter(args) -> int:
             print(f"ERRO: PDF não encontrado: {p}", file=sys.stderr)
             return 1
     pdfs = pdfs if args.manter_ordem else order_pdfs(pdfs)
+    # Keep the source PDFs inside the workspace: the visual review may run much later
+    # (evidence pipelines), when an upload/download folder may no longer exist.
+    import shutil
+    keep = ws / "autos-pdf"
+    kept = []
+    for part, pdf in enumerate(pdfs, 1):
+        if ws in pdf.parents:
+            kept.append(pdf)
+            continue
+        keep.mkdir(exist_ok=True)
+        dst = keep / f"parte-{part}.pdf"
+        shutil.copy2(pdf, dst)
+        kept.append(dst)
+    pdfs = kept
 
     pages, total = [], 0
     for part, pdf in enumerate(pdfs, 1):
@@ -300,7 +319,8 @@ def cmd_converter(args) -> int:
     txt = ws / (args.txt_nome or f"{numero}.txt")
     txt.write_text("".join(txt_parts), encoding="utf-8")
     (ws / f"{numero}-paginas-visuais.json").write_text(
-        json.dumps({"numero": numero, "total_paginas": total, "paginas": flagged}, ensure_ascii=False, indent=2),
+        json.dumps({"numero": numero, "txt": txt.name, "total_paginas": total, "paginas": flagged},
+                   ensure_ascii=False, indent=2),
         encoding="utf-8")
 
     ocr_line = ("OCR não executado." if ocr_stats is None else
@@ -337,10 +357,64 @@ def cmd_converter(args) -> int:
     return 0
 
 
+def load_flags(ws: Path, numero: str):
+    p = ws / f"{numero}-paginas-visuais.json"
+    return json.loads(p.read_text(encoding="utf-8")) if p.is_file() else None
+
+
+def resolve_txt(ws: Path, numero: str, given: "Optional[str]") -> Path:
+    if given:
+        return ws / given
+    flags = load_flags(ws, numero)
+    if flags and flags.get("txt"):
+        return ws / flags["txt"]
+    for name in (f"{numero}.txt", "processo.txt"):
+        if (ws / name).is_file():
+            return ws / name
+    return ws / f"{numero}.txt"
+
+
+def described_pages(ws: Path, numero: str) -> set:
+    pages = set()
+    for p in ws.glob(f"{numero}-descricoes-visuais*.md"):
+        raw = p.read_text(encoding="utf-8")
+        heads = list(DESC_HEAD_RE.finditer(raw))
+        for i, h in enumerate(heads):
+            end = heads[i + 1].start() if i + 1 < len(heads) else len(raw)
+            if raw[h.end():end].strip():
+                pages.add(int(h.group(1)))
+    return pages
+
+
+def cmd_pendentes(args) -> int:
+    """Report flagged pages still lacking a visual description (for evidence pipelines)."""
+    ws = Path(args.workspace).resolve()
+    numero = infer_numero(ws, args.numero)
+    flags = load_flags(ws, numero)
+    if flags is None:
+        print("VISUAIS_PENDENTES: 0 (sem triagem visual — TXT gerado por outro conversor)")
+        return 0
+    done = described_pages(ws, numero)
+    todo = [f for f in flags["paginas"] if f["global"] not in done]
+    txt = resolve_txt(ws, numero, None)
+    incorporated = txt.is_file() and all(
+        f"[DESCRIÇÃO VISUAL (IA) — pág. global {g}]" in txt.read_text(encoding="utf-8") for g in done)
+    print(f"VISUAIS_PENDENTES: {len(todo)} de {len(flags['paginas'])}")
+    if done and not incorporated:
+        print("INCORPORAR: sim (há descrições ainda não inseridas no TXT)")
+    per_pdf = {}
+    for f in todo:
+        per_pdf.setdefault(f["pdf"], []).append(f["local"])
+    for pdf, pages in per_pdf.items():
+        for line in read_lines(pdf, pages):
+            print(line)
+    return 0
+
+
 def cmd_incorporar(args) -> int:
     ws = Path(args.workspace).resolve()
     numero = infer_numero(ws, args.numero)
-    txt_path = ws / (args.txt_nome or f"{numero}.txt")
+    txt_path = resolve_txt(ws, numero, args.txt_nome)
     desc_paths = sorted(ws.glob(f"{numero}-descricoes-visuais*.md"))
     flags_path = ws / f"{numero}-paginas-visuais.json"
     if not txt_path.is_file():
@@ -397,8 +471,11 @@ def main() -> int:
     i.add_argument("--workspace", required=True)
     i.add_argument("--numero")
     i.add_argument("--txt-nome", help="nome do TXT (padrão: <NUMERO>.txt)")
+    pe = sub.add_parser("pendentes", help="lista páginas sinalizadas ainda sem descrição visual")
+    pe.add_argument("--workspace", required=True)
+    pe.add_argument("--numero")
     args = ap.parse_args()
-    return cmd_converter(args) if args.cmd == "converter" else cmd_incorporar(args)
+    return {"converter": cmd_converter, "incorporar": cmd_incorporar, "pendentes": cmd_pendentes}[args.cmd](args)
 
 
 if __name__ == "__main__":

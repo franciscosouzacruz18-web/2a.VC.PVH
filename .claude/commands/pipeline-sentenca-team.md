@@ -225,6 +225,10 @@ allowed-tools: Read Task Bash TodoWrite Glob mcp__Google_Drive__search_files mcp
          ```bash
          mkdir -p $INPUTS
          ```
+      3.5. Leitura visual pendente (este pipeline depende das provas): Bash: python scripts/converter_autos.py pendentes --workspace "$WORKSPACE"
+         → VISUAIS_PENDENTES > 0 ou INCORPORAR: sim → seguir a seção "Leitura visual pendente"
+         de .claude/skills/converter-pdf/SKILL.md (descritor-visual + incorporar) ANTES da
+         primeira etapa; informar ao usuário quantas páginas serão lidas. 0 → seguir.
 
       4. **Criar _team_manifest.md inicial:**
          ```markdown

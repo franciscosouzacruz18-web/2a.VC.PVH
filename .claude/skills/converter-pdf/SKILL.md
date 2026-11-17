@@ -96,6 +96,29 @@ despachar quando ele não tiver pedido a conversão completa.
 **Dependências:** `pdfplumber`; para OCR, Tesseract com `por` e Poppler (`pdftoppm`).
 Sem eles o script avisa e manda as páginas escaneadas para leitura visual.
 
+## Leitura visual pendente (antes de pipelines que dependem de prova)
+
+A leitura visual é cara, então NÃO roda na conversão de rotina: fica pendente até um
+pipeline que dependa das provas (sentença, sentença-team, probática). Esses pipelines,
+na Etapa 0, rodam:
+
+```bash
+python scripts/converter_autos.py pendentes --workspace "$WORKSPACE"
+```
+
+- `VISUAIS_PENDENTES: 0 ...` → seguir normalmente.
+- `VISUAIS_PENDENTES: n` (n > 0) → informar ao usuário quantas páginas serão lidas;
+  despachar `descritor-visual` com as linhas `LER:` (até ~60 páginas por agente, em
+  paralelo acima disso, cada um gravando `$NUMERO-descricoes-visuais-<k>.md`); depois
+  `python scripts/converter_autos.py incorporar --workspace "$WORKSPACE"`.
+- Linha `INCORPORAR: sim` → só rodar o `incorporar`.
+- Se etapas posteriores (linha do tempo, relatório...) já existiam ANTES da incorporação,
+  avisar o usuário: elas foram feitas sem o conteúdo visual e podem ser regeneradas.
+
+Os PDFs ficam copiados em `$WORKSPACE/autos-pdf/` na conversão, então a leitura visual
+funciona mesmo dias depois. Pipelines que não dependem de prova (embargos, revisão de
+minuta, pesquisa) não fazem esta etapa.
+
 ## Retorno Esperado
 
 Retorne APENAS:

@@ -256,6 +256,14 @@ allowed-tools: Read Task Bash TodoWrite
            PARAR e informar: "Arquivo processo.txt não encontrado em $WORKSPACE"
          ```
 
+      4.5. **Leitura visual pendente (este pipeline depende das provas):**
+         ```bash
+         Bash: python scripts/converter_autos.py pendentes --workspace "$WORKSPACE"
+         ```
+         VISUAIS_PENDENTES > 0 ou INCORPORAR: sim → seguir a seção "Leitura visual pendente"
+         de .claude/skills/converter-pdf/SKILL.md (descritor-visual + incorporar) ANTES da
+         primeira etapa; informar ao usuário quantas páginas serão lidas. 0 → seguir.
+
       5. **Criar TodoWrite com todas as etapas:**
          ```javascript
          TodoWrite([

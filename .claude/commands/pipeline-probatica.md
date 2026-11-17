@@ -117,6 +117,10 @@ allowed-tools: Read Task Bash TodoWrite mcp__Google_Drive__search_files mcp__Goo
          - existe "$WORKSPACE/processo.txt" → $PROCESSO = processo.txt
          - senão, existe "$WORKSPACE/$NUMERO.txt" → $PROCESSO = $NUMERO.txt
          - senão → PARAR: "Arquivo do processo não encontrado (processo.txt ou $NUMERO.txt)".
+      2.5. Leitura visual pendente (este pipeline depende das provas): Bash: python scripts/converter_autos.py pendentes --workspace "$WORKSPACE"
+         → VISUAIS_PENDENTES > 0 ou INCORPORAR: sim → seguir a seção "Leitura visual pendente"
+         de .claude/skills/converter-pdf/SKILL.md (descritor-visual + incorporar) ANTES da
+         primeira etapa; informar ao usuário quantas páginas serão lidas. 0 → seguir.
       3. Exigências de entrada (Bash: test -f) — se faltar QUALQUER uma, PARAR e instruir a
          rodar `/relatar-processo <numero>` antes:
          - $WORKSPACE/$NUMERO-linha-tempo.md

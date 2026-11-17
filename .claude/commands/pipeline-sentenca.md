@@ -143,6 +143,10 @@ allowed-tools: Read Task Bash TodoWrite mcp__Google_Drive__search_files mcp__Goo
     <acao_orquestrador>
       1. $ARGUMENTS: caminho da pasta (→ $WORKSPACE; $NUMERO = padrão CNJ no nome) ou número (→ localizar a pasta em data/sentenca/ ou data/decisao/). Vazio/inválido → PARAR e pedir.
       2. Bash: test -f "$WORKSPACE/processo.txt" — se faltar, PARAR (a entrada do pipeline é o processo.txt).
+      2.5. Leitura visual pendente (este pipeline depende das provas): Bash: python scripts/converter_autos.py pendentes --workspace "$WORKSPACE"
+         → VISUAIS_PENDENTES > 0 ou INCORPORAR: sim → seguir a seção "Leitura visual pendente"
+         de .claude/skills/converter-pdf/SKILL.md (descritor-visual + incorporar) ANTES da
+         primeira etapa; informar ao usuário quantas páginas serão lidas. 0 → seguir.
       3. Bash: python scripts/verificar_sentenca.py "$WORKSPACE"
          → a linha "PENDENTES: ..." é o plano de execução (a varredura agora INCLUI a triagem:
          workspaces pré-v3.1 acusam "triagem" pendente — comportamento desejado, ganham a triagem
