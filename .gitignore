@@ -27,3 +27,6 @@ __pycache__/
 *.pyc
 .DS_Store
 Thumbs.db
+
+# Artefatos gerados por processo (analises, minutas) - dados sensiveis
+data/**/*.md
