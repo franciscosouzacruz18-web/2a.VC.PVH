@@ -1,9 +1,0 @@
-{
-  "enabledMcpjsonServers": [
-    "bnp-api",
-    "cjf-jurisprudencia",
-    "tcu-jurisprudencia",
-    "tjsc-eproc",
-    "tnu-eproc"
-  ]
-}

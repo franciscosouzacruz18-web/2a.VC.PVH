@@ -27,13 +27,3 @@ __pycache__/
 *.pyc
 .DS_Store
 Thumbs.db
-
-# Configuracao local (endereco do PJE, nunca versionar)
-.env
-
-# Processos e saidas do sistema: ficam SO no computador local (autos, relatorios, minutas)
-data/
-
-
-# Arquivos de sessao do PJe
-pje_session*.json

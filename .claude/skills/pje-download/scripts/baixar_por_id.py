@@ -35,7 +35,7 @@ except ImportError:
 
 
 # Configurações
-from pje_config import BASE_URL, FRONTEND_URL, LEGACY_APP, TAREFAS, TAREFAS_EXTRAS
+BASE_URL = "https://pje1g.trf5.jus.br"
 TIMEOUT = 180  # 3 minutos para downloads grandes
 
 
@@ -83,8 +83,8 @@ def obter_codigo_acesso(session: requests.Session, id_processo: int, dados_auth:
     try:
         headers = {
             'Accept': 'application/json, text/plain, */*',
-            'Origin': FRONTEND_URL,
-            'Referer': FRONTEND_URL + '/'
+            'Origin': 'https://frontend-prd.trf5.jus.br',
+            'Referer': 'https://frontend-prd.trf5.jus.br/'
         }
 
         auth_headers = dados_auth.get('headers_api', dados_auth.get('headers', {}))

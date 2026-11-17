@@ -1,47 +1,54 @@
 ---
 name: capturar-sessao-pje
-description: Captura sessao do PJE via Chrome MCP depois que o usuario faz login. Use antes de baixar processos.
+description: Captura sessao do PJE via Chrome MCP com login automatico. Use antes de baixar processos.
 context: fork
 agent: general-purpose
-allowed-tools: Bash Read Write mcp__claude-in-chrome__tabs_context_mcp mcp__claude-in-chrome__tabs_create_mcp mcp__claude-in-chrome__javascript_tool mcp__claude-in-chrome__navigate mcp__claude-in-chrome__computer mcp__claude-in-chrome__read_page
+allowed-tools: Bash Read Write mcp__claude-in-chrome__tabs_context_mcp mcp__claude-in-chrome__tabs_create_mcp mcp__claude-in-chrome__javascript_tool mcp__claude-in-chrome__navigate mcp__claude-in-chrome__form_input mcp__claude-in-chrome__computer mcp__claude-in-chrome__read_page
 ---
 
 # Capturar Sessao PJE
 
 <identidade>
-Especialista em captura de sessao do PJE via Chrome MCP. O tribunal e definido por
-`PJE_BASE_URL` no `.env` (padrao: PJE TRF5).
+Especialista em automacao de captura de sessao do PJE TRF5 via Chrome MCP.
 </identidade>
 
 <proposito>
-Abrir o PJE, aguardar o login feito PELO USUARIO e capturar os cookies de sessao
-para uso pelos scripts de listagem e download de processos.
+Automatizar o login no PJE e captura de cookies de sessao para uso pelos scripts de listagem e download de processos.
 </proposito>
 
 ---
 
-## Regra de seguranca
+## Descoberta Importante (2026-02)
 
-O Claude NUNCA digita CPF, senha ou codigo do autenticador. O login (inclusive o 2FA)
-e feito pelo usuario no navegador. CPF, senha e seed do autenticador NAO ficam no
-`.env`. O Claude so captura a sessao depois que o usuario confirma que entrou.
+O fluxo foi SIMPLIFICADO:
+1. **Chrome autofill** preenche CPF/senha automaticamente (credenciais salvas no navegador)
+2. **JavaScript com `document.cookie`** captura TODOS os cookies necessarios, incluindo `X-pje-cookies`
+3. **NAO precisa mais de HAR** - o metodo JavaScript e suficiente para listagem E download
 
 ---
 
-## Configuracao do tribunal
+## Credenciais
 
-No `.env` da raiz do projeto (arquivo NAO versionado):
+As credenciais estao em `.env` na raiz do projeto (arquivo NAO versionado):
 
 ```env
-PJE_BASE_URL=https://endereco-do-pje-1o-grau
+PJE_CPF=seu_cpf_aqui
+PJE_SENHA=sua_senha_aqui
+PJE_TOTP_SEED=seed_base32_do_google_authenticator
 ```
 
-Para ler:
+Para ler (se necessario preencher manualmente):
 ```bash
-python -c "import sys; sys.path.insert(0, '.claude/skills/pje-download/scripts'); import pje_config; print(pje_config.BASE_URL)"
+source .env 2>/dev/null || true
+echo $PJE_CPF
 ```
 
-Abaixo, `$PJE_BASE_URL` significa esse valor.
+**2FA (Google Authenticator):** desde a versao 2.11 do PJe (05/2026) o login exige
+um codigo de 6 digitos do Google Authenticator. Esse codigo e um TOTP: e derivado
+do seed em `PJE_TOTP_SEED`. Em vez de ler do celular, geramos por software (mesmo
+seed = mesmo codigo). Ver Etapa 4.5. Se `PJE_TOTP_SEED` estiver vazio, o login para
+no 2FA e o fallback e digitar manualmente o codigo do celular. Detalhes, como obter
+o seed e solucao de problemas: `references/2fa-totp.md`.
 
 ---
 
@@ -57,7 +64,7 @@ Se Chrome MCP nao disponivel, ir para Metodo Fallback.
 
 ### Etapa 2: Verificar aba PJE existente
 
-Se ja houver aba com URL que comece com `$PJE_BASE_URL` E contenha `QuadroAviso` ou `painel`:
+Se ja houver aba com URL contendo `pje1g.trf5.jus.br` E `QuadroAviso` ou `painel`:
 - Usuario JA esta logado
 - Pular para Etapa 5 (captura de sessao)
 
@@ -65,23 +72,68 @@ Se ja houver aba com URL que comece com `$PJE_BASE_URL` E contenha `QuadroAviso`
 
 ```
 mcp__claude-in-chrome__tabs_create_mcp
-mcp__claude-in-chrome__navigate -> $PJE_BASE_URL/pje/login.seam
+mcp__claude-in-chrome__navigate -> https://pje1g.trf5.jus.br/pje/login.seam
 mcp__claude-in-chrome__computer (action: wait, duration: 2)
 ```
 
-### Etapa 4: Login feito pelo usuario
+### Etapa 4: Login
 
-Pedir ao usuario, e PARAR ate ele responder:
+O Chrome geralmente preenche automaticamente via autofill. Verificar com screenshot:
 
 ```
-Abri o PJE no Chrome. Faca o login (CPF/senha ou certificado, e o codigo do
-autenticador, se pedir) e me avise quando estiver no painel.
+mcp__claude-in-chrome__computer (action: screenshot)
 ```
 
-Depois da confirmacao, verificar:
+**Se campos preenchidos (autofill):**
+- Clicar no botao ENTRAR
+
+**Se campos vazios:**
+- Ler credenciais do .env
+- Preencher CPF e senha manualmente via form_input ou computer+type
+- Clicar no botao ENTRAR
+
+```
+mcp__claude-in-chrome__computer (action: left_click, coordinate: [x, y do botao ENTRAR])
+mcp__claude-in-chrome__computer (action: wait, duration: 4)
+```
+
+**Verificar login:**
 - URL deve conter `QuadroAviso` ou `painel`
-- Se ainda estiver na tela de login ou do autenticador, avisar o usuario e esperar de novo.
-  Nunca preencher os campos.
+- Se aparecer tela pedindo codigo do autenticador (2FA), ir para Etapa 4.5
+- Se ainda na pagina de login com erro de senha, verificar e reportar
+
+### Etapa 4.5: Segundo fator (Google Authenticator) — automatico
+
+Apos o ENTRAR, o PJE pode exibir a tela do autenticador (campo para o codigo de
+6 digitos). Detectar via screenshot: procurar texto tipo "codigo", "autenticador"
+ou "verificacao" e um campo numerico.
+
+**Se a tela do 2FA aparecer:**
+
+1. Gerar o codigo por software (le `PJE_TOTP_SEED` do `.env`):
+
+```bash
+python .claude/skills/capturar-sessao-pje/scripts/gerar_totp.py
+```
+
+O script imprime SOMENTE os 6 digitos (ex: `499004`). Guardar esse valor.
+
+2. Digitar o codigo no campo do 2FA e submeter:
+
+```
+mcp__claude-in-chrome__form_input (campo do codigo -> os 6 digitos)
+mcp__claude-in-chrome__computer (action: left_click, coordinate: [x, y de CONFIRMAR/ENTRAR])
+mcp__claude-in-chrome__computer (action: wait, duration: 4)
+```
+
+3. Verificar: URL agora deve conter `QuadroAviso` ou `painel`. Se ainda no 2FA:
+   - O codigo pode ter expirado na virada da janela de 30s. Gerar de novo
+     (passo 1) e redigitar UMA vez.
+   - Se `gerar_totp.py` reclamar de seed ausente/invalido, cair no fallback:
+     pedir ao usuario o codigo atual do celular e digitar manualmente.
+
+**Observacao:** o codigo TOTP vale ~30s. Gere-o imediatamente antes de digitar,
+nao antes de navegar/esperar.
 
 ### Etapa 5: Capturar sessao via JavaScript
 
@@ -173,7 +225,7 @@ Se Chrome MCP nao estiver disponivel:
 ```
 Preciso do arquivo HAR para capturar a sessao do PJE.
 
-1. Abra o PJE no navegador: $PJE_BASE_URL/pje/login.seam
+1. Abra o PJE no navegador: https://pje1g.trf5.jus.br/pje/login.seam
 2. Faca login com CPF e senha
 3. Abra DevTools (F12) -> aba Network
 4. Navegue pelo painel (clique em Minhas Tarefas)
@@ -203,11 +255,6 @@ python .claude/skills/pje-download/scripts/extrair_cookies_har.py \
 
 ---
 
-Os nomes de cookie acima sao os do TRF5. Em outro tribunal os cookies de load balancer
-tem outros nomes, mas `document.cookie` (X-pje-cookies) traz todos de qualquer forma.
-
----
-
 ## Retorno
 
 Retorne APENAS:
@@ -215,8 +262,6 @@ Retorne APENAS:
 - Metodo usado: chrome-mcp-auto / chrome-mcp-manual / har
 - Cookies principais encontrados (apenas nomes)
 - Caminho do arquivo: pje_session.json
-- `X-pje-legacy-app` e `pje_info` capturados (nao sao segredos). Se o
-  `X-pje-legacy-app` for diferente de `PJE_LEGACY_APP` do `.env`, avisar para ajustar.
 
 NAO retorne:
 - Valores dos cookies

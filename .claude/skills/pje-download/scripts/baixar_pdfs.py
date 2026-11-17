@@ -25,7 +25,7 @@ except ImportError:
 
 
 # Configurações
-from pje_config import BASE_URL, FRONTEND_URL, LEGACY_APP, TAREFAS, TAREFAS_EXTRAS
+BASE_URL = "https://pje1g.trf5.jus.br"
 TIMEOUT = 120  # segundos para download de PDF
 MAX_SIZE_MB = 1024  # 1GB
 
@@ -87,7 +87,7 @@ def criar_sessao(dados_auth: dict) -> requests.Session:
         'Accept-Language': 'pt-BR,pt;q=0.8,en-US;q=0.5,en;q=0.3',
         'Accept-Encoding': 'gzip, deflate, br',
         'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:145.0) Gecko/20100101 Firefox/145.0',
-        'Origin': BASE_URL,
+        'Origin': 'https://pje1g.trf5.jus.br',
         'Connection': 'keep-alive',
         'Upgrade-Insecure-Requests': '1',
         'Sec-Fetch-Dest': 'document',
@@ -113,8 +113,8 @@ def obter_codigo_acesso(session: requests.Session, id_processo: int, dados_auth:
             'Sec-Fetch-Dest': 'empty',
             'Sec-Fetch-Mode': 'cors',
             'Sec-Fetch-Site': 'same-site',
-            'Origin': FRONTEND_URL,
-            'Referer': FRONTEND_URL + '/'
+            'Origin': 'https://frontend-prd.trf5.jus.br',
+            'Referer': 'https://frontend-prd.trf5.jus.br/'
         }
 
         if dados_auth:
@@ -197,7 +197,7 @@ def baixar_pdf_processo(session: requests.Session, processo: dict, output_dir: P
         param_str = urlencode(params)
         url_autos = f"{url_base}?{param_str}"
 
-        session.headers['Referer'] = f'{BASE_URL}/pje/Painel/painel_usuario/Usuario.seam'
+        session.headers['Referer'] = 'https://pje1g.trf5.jus.br/pje/Painel/painel_usuario/Usuario.seam'
 
         response = session.get(url_autos, timeout=60)
         response.raise_for_status()
@@ -231,17 +231,6 @@ def baixar_pdf_processo(session: requests.Session, processo: dict, output_dir: P
         }
 
         session.headers['Referer'] = url_autos
-
-        # PJe 2.13+ (ex: TJRO): o botão "Download" faz um AJAX (downloadProcesso) e depois
-        # envia o formulário pelo botão oculto downloadProcessoCompleto, que devolve o PDF.
-        if 'navbar:downloadProcessoCompleto' in response.text:
-            ajax = session.post(url_base, data={**data, 'AJAXREQUEST': '_viewRoot',
-                                                'navbar:downloadProcesso': 'navbar:downloadProcesso'},
-                                timeout=120)
-            data['javax.faces.ViewState'] = extrair_view_state(ajax.text) or view_state
-            del data['navbar:downloadProcesso']
-            data['navbar:downloadProcessoCompleto'] = 'Download'
-
         response = session.post(url_base, data=data, timeout=TIMEOUT, stream=True)
 
         content_type = response.headers.get('Content-Type', '')

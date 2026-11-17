@@ -10,7 +10,6 @@ Fallback quando Chrome MCP nao funciona.
 """
 
 import json
-from pje_config import BASE_URL
 import argparse
 from pathlib import Path
 from datetime import datetime
@@ -193,7 +192,7 @@ def main():
     if not cookies and not headers:
         print("[ERRO] Nenhum cookie ou header encontrado nos arquivos HAR", file=sys.stderr)
         print("[DICA] Certifique-se de que o HAR foi capturado com sessao ativa", file=sys.stderr)
-        print(f"[DICA] O HAR deve conter requisicoes para {BASE_URL}", file=sys.stderr)
+        print("[DICA] O HAR deve conter requisicoes para pje1g.trf5.jus.br", file=sys.stderr)
         sys.exit(1)
 
     # Validar
@@ -210,7 +209,7 @@ def main():
         "cookies": cookies,
         "headers_api": headers,
         "cookie_download": cookie_download,
-        "base_url": BASE_URL,
+        "base_url": "https://pje1g.trf5.jus.br",
         "extraido_em": datetime.now().isoformat(),
         "metodo": "har"
     }

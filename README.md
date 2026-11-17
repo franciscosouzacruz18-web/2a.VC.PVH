@@ -1,43 +1,5 @@
 # SuperJurista
 
-## Usar em outro computador (este repositório)
-
-Este repositório guarda só o sistema. Os processos (`data/`) e o `.env` ficam fora do
-Git e existem apenas no computador onde você trabalha.
-
-1. Instale o Git, o Python 3.10+ e o Claude Code.
-2. Clone e instale:
-   ```bash
-   git clone https://github.com/franciscosouzacruz18-web/superjurista.git
-   cd superjurista
-   python instalar.py
-   ```
-3. Abra uma sessão NOVA do Claude Code nesta pasta.
-
-## Usar na nuvem (Claude Code na web)
-
-Ao criar o ambiente da sessão na nuvem (claude.ai/code), configure:
-
-- **Script de configuração:** `pip install -r requirements.txt`
-- **Acesso à rede:** liberar os sites dos servidores de jurisprudência
-  (`bnp.pdpj.jus.br`, `pangeabnp.pdpj.jus.br`, `jurisprudencia.cjf.jus.br`,
-  `eproctnu-jur.cjf.jus.br`, `eproc1g.tjsc.jus.br`, `pesquisa.apps.tcu.gov.br`)
-
-O `.mcp.json` usa caminhos relativos e o `.claude/settings.json` já aprova os 5 servidores.
-Na nuvem, `data/` continua fora do Git: o que for gerado lá some com a sessão.
-
-Para sincronizar mudanças no sistema entre os computadores:
-
-```bash
-git pull                                          # traz as mudanças
-git add -A && git commit -m "descrição" && git push   # envia as suas
-```
-
-Diferenças em relação ao scaffold original (superjurista-dev 1.3.0):
-- `mcp` fixado abaixo da versão 2 (`requirements.txt`): os servidores MCP usam a API 1.x.
-- `.mcp.json` com caminhos relativos, versionado: vale em qualquer computador e na nuvem.
-- Download direto do PJe desativado (`.claude/_desativado-pje/`): os autos são baixados à mão.
-
 ## O que e o SuperJurista
 
 O SuperJurista e um sistema de inteligencia aumentada que auxilia magistrados e profissionais do Direito no processamento de demandas judiciais. Ele funciona como um assistente especializado dentro do Claude Code, capaz de ler processos, pesquisar precedentes, analisar provas e redigir minutas de sentenca -- tudo a partir de comandos simples.

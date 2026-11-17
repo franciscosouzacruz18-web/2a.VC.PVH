@@ -14,7 +14,7 @@ import sys
 from urllib.parse import quote
 
 # Configurações
-from pje_config import BASE_URL, FRONTEND_URL, LEGACY_APP, TAREFAS, TAREFAS_EXTRAS
+BASE_URL = "https://pje1g.trf5.jus.br"
 
 
 def carregar_cookies(cookies_path: str) -> dict:
@@ -37,9 +37,9 @@ def criar_sessao(dados_auth: dict) -> requests.Session:
         'Accept': 'application/json, text/plain, */*',
         'Accept-Language': 'pt-BR,pt;q=0.8,en-US;q=0.5,en;q=0.3',
         'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:145.0) Gecko/20100101 Firefox/145.0',
-        'Origin': BASE_URL,
-        'Referer': f'{BASE_URL}/pje/ng2/dev.seam',
-        'X-pje-legacy-app': LEGACY_APP,
+        'Origin': 'https://pje1g.trf5.jus.br',
+        'Referer': 'https://pje1g.trf5.jus.br/pje/ng2/dev.seam',
+        'X-pje-legacy-app': 'pje-trf5-1g',
         'Content-Type': 'application/json',
         'Cookie': cookie_str
     })
@@ -97,7 +97,11 @@ def buscar_na_fila_tarefa(session: requests.Session, numero_cnj: str, tarefa: st
 
 def buscar_todas_filas(session: requests.Session, numero_cnj: str) -> dict:
     """Busca processo em todas as filas de tarefas."""
-    tarefas = [*TAREFAS.values(), *TAREFAS_EXTRAS]
+    tarefas = [
+        "Elaboração de sentença - Minutar",
+        "Elaboração de decisão - Minutar",
+        "Julgamento - Aguardando"
+    ]
 
     for tarefa in tarefas:
         resultado = buscar_na_fila_tarefa(session, numero_cnj, tarefa)
