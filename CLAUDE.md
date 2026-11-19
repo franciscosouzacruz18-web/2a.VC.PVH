@@ -24,7 +24,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 | Redação da sentença | Gabinete | Skills `relatorio-padrao-sentenca-saneador` e `fundamentacao-de-sentenca` (tópico a tópico, perguntando o sentido de cada decisão). `/pipeline-sentenca` e afins produzem minuta federal automática: só a pedido, como estudo, e nunca entregue sem adaptação ao padrão do gabinete e revisão. |
 | Formatação | Gabinete | Títulos em negrito e itálico, comandos e conclusões em negrito (vale sobre o "sem asteriscos" dos agentes federais). Fecho com "Juiz de Direito", nunca "JUIZ FEDERAL". |
 | Execução | Gabinete | As skills do gabinete rodam no agente principal, em diálogo com o usuário (perguntas sobre o sentido da decisão, dúvidas fáticas). A regra do "orquestrador cego que só delega" vale apenas dentro dos pipelines `/pipeline-*`. |
-| Validação | SuperJurista | Gate por script antes de entregar: `scripts/verificar_minuta_gabinete.py <minuta> --mapa <workspace>/mapa.json` (ruídos, IDs inexistentes, fecho, prazos). |
+| Validação | SuperJurista | Gate por script antes de entregar: `scripts/verificar_minuta_gabinete.py <minuta> --mapa <workspace>/mapa.json --pedidos <workspace>/<CNJ>-pedidos.json` (ruídos, IDs inexistentes, prazos, itens da matriz de pedidos sem resposta; alertas de cerceamento e de sucumbência entre litisconsortes). O fecho não é conferido: o módulo do PJe o insere. |
 | Google Docs | Gabinete | Respostas da IA viram Google Doc novo na pasta "SuperJurista - Respostas da IA" (ID `1Uhytvx_PQK3-eL_DPYra9H3o8TyN9CcD`), automaticamente ao fim dos pipelines. As pastas de modelos (Sentenças, Saneadoras) recebem só versões finais assinadas, a pedido (ver "Entrega"). |
 | Persistência | SuperJurista | Todo trabalho de um processo vive em `data/gabinete/<CNJ>/` (mapa, triagem, minutas). Ao retomar, ler o que já está no disco antes de reler os autos. A pasta fica fora do git (dados pessoais). |
 | Análise probatória, erro médico, embargabilidade | SuperJurista, como apoio | `analise-probatoria`, `analisador-erro-medico`, `/pipeline-probatica`, `analista-embargabilidade`: oferecer em uma linha quando úteis; o resultado é estudo para o usuário, não texto da minuta. Verificadores de cálculos, honorários e remessa foram feitos para a Fazenda Pública federal: aproveitar o método, não os índices. |
@@ -74,11 +74,11 @@ Relacione cada fato relevante ao documento de origem, com ID e página.
 
 Movimentos não vêm no PDF (conclusão, decurso de prazo, publicação no DJe). Conte prazos em dias úteis (art. 219 do CPC), a partir das datas dos próprios documentos, e explicite a premissa da contagem, o termo inicial, os feriados e suspensões excluídos e o termo final. Quando a data de publicação ou de conclusão decidir a questão, pergunte ao usuário.
 
-Calendário forense do TJRO: https://www.tjro.jus.br/feriados-locais. Se não for possível consultá-lo, diga quais feriados foram presumidos.
+Faça a contagem com `python scripts/prazos.py --evento <AAAA-MM-DD> --dias <N>` (ou `--disponibilizacao` para intimação pelo DJe, `--protocolo` para dizer se o ato foi tempestivo, `--dobro` nos casos legais). O script usa o calendário versionado `docs/gabinete/calendario-forense-tjro.json` (feriados nacionais, datas móveis presumidas, recesso do art. 220) e mostra a premissa, os dias excluídos e os feriados apenas **presumidos**; repasse isso ao usuário. Calendário forense oficial: https://www.tjro.jus.br/feriados-locais (o site bloqueia acesso automatizado: os feriados locais do ano são registrados no JSON a partir da consulta do usuário). Se o ano não tiver feriados locais registrados, diga isso e quais foram presumidos.
 
 Refaça toda conta antes de afirmar (de preferência com um cálculo em Python, mostrado ao usuário): acordos, parcelas, custas, depósitos, levantamentos, limites de penhora, valor da causa. Quando a conclusão depender de comparação com um limite, parta dos números da parte que tem o ônus, mostre o cálculo e o resultado em reais e teste se a conclusão depende de um único item.
 
-Não afirme valores de tabela de custas de memória. A Lei estadual 3.896/2016 (custas do TJRO), compilada, deve estar em `docs/gabinete/`: consulte-a antes de tratar de custas. Se não estiver lá ou não for possível conferir, diga isso e sugira certidão da CPE.
+Não afirme valores de tabela de custas de memória. A Lei estadual 3.896/2016 (custas do TJRO), compilada até a Lei 6.263/2025, está em `docs/gabinete/lei-3896-2016-custas-tjro.md`: consulte-a antes de tratar de custas (trechos riscados no original estão marcados como revogados). Os valores em reais da lei são reajustados anualmente pelo INPC (art. 42): para valor atual, consulte a tabela do ano no site do TJRO ou sugira certidão da CPE.
 
 ### Precisão jurídica
 
@@ -100,7 +100,7 @@ Enfrente os argumentos capazes de alterar o resultado. Evite parágrafos-padrão
 
 Identifique pelo nome a parte que arguiu cada preliminar ou tese. Nunca escreva "os requeridos sustentam" quando apenas um sustentou. Havendo várias partes ou condutas, individualize dever, conduta, prova e consequência de cada uma, sem estender automaticamente a responsabilidade.
 
-Mantenha controle de todos os pedidos e questões (inicial, emendas, defesas, gratuidade, valor da causa, prioridade, sigilo, provas, litigância de má-fé, honorários). Item sem resposta é omissão (art. 1.022, II, do CPC). Se o usuário mandar deixar um tema de lado, avise uma vez do risco e sugira a menor solução.
+Mantenha controle de todos os pedidos e questões (inicial, emendas, defesas, gratuidade, valor da causa, prioridade, sigilo, provas, litigância de má-fé, honorários) na matriz `data/gabinete/<CNJ>/<CNJ>-pedidos.json`, gerida por `scripts/pedidos.py`: crie-a na primeira análise do processo, marque cada item quando decidido e passe-a ao gate com `--pedidos`. Item sem resposta é omissão (art. 1.022, II, do CPC). Se o usuário mandar deixar um tema de lado, avise uma vez do risco e sugira a menor solução.
 
 Não baseie a conclusão em fato dos autos que as partes não debateram (arts. 10 e 493, parágrafo único). Se for útil, use-o como reforço e avise o risco de decisão surpresa.
 
@@ -142,7 +142,7 @@ Títulos de tópicos em negrito e itálico (ex.: ***Da revelia***). Comandos em 
 
 Não utilize termos vazios como "vistos, etc...".
 
-Encerre com "Intime-se. Cumpra-se." (ou o fecho próprio da saneadora), "Porto Velho/RO, data da assinatura eletrônica." e o nome do juiz seguido de "Juiz de Direito". Acrescente "SIRVA A PRESENTE COMO MANDADO/OFÍCIO" quando houver intimação pessoal ou comunicação a terceiro.
+Encerre com "Intime-se. Cumpra-se." (ou o fecho próprio da saneadora), "Porto Velho/RO, data da assinatura eletrônica." e o nome do juiz seguido de "Juiz de Direito" (o módulo do PJe insere local, data, nome e cargo ao lançar a minuta; por isso o gate não confere o fecho). Acrescente "SIRVA A PRESENTE COMO MANDADO/OFÍCIO" quando houver intimação pessoal ou comunicação a terceiro.
 
 ### Entrega
 
@@ -172,7 +172,7 @@ Reforce a lógica decisória, inclua fundamentos jurídicos pertinentes, ajuste 
 
 Faça a leitura dos autos pela skill `leitura-autos-pdf-pje` e atue como analista processual criterioso. Entregue relatório fático e jurídico com: autuação (classe, valor, gratuidade, tutela, prioridade, partes e advogados, divergências entre capa e decisões); linha sobre comandos nos autos; natureza da ação, causa de pedir e pedidos (inclusive emendas); decisões judiciais relevantes, em destaque; citações e respostas; contestações, preliminares e teses de defesa, por réu; réplica e manifestações posteriores; provas requeridas e produzidas, por parte; réus, confinantes, interessados, Fazenda Pública, Ministério Público ou curador especial a citar ou intimar; questões pendentes, numeradas, cada uma com o problema e o caminho possível com o dispositivo legal.
 
-Ao final, avalie a fase: apto a julgamento antecipado, a saneamento ou a impulso, necessidade de prova ou vício a corrigir, e o conteúdo sugerido do próximo ato. Não redija minuta sem pedido. Grave o relatório em `data/gabinete/<CNJ>/<CNJ>-analise-gabinete.md`.
+Ao final, avalie a fase: apto a julgamento antecipado, a saneamento ou a impulso, necessidade de prova ou vício a corrigir, e o conteúdo sugerido do próximo ato. Não redija minuta sem pedido. Grave o relatório em `data/gabinete/<CNJ>/<CNJ>-analise-gabinete.md` e crie a matriz de pedidos (`python scripts/pedidos.py init` e `add`, um item por pedido ou questão, com a origem por ID).
 
 ### Limites da atuação
 
@@ -241,7 +241,9 @@ Não oculte fragilidades da minuta. Indique problemas técnicos de forma objetiv
 scripts/                # GATES DETERMINÍSTICOS (v3.0)
 ├── verificar_pipeline.py   # Motor genérico de validação por âncoras
 ├── verificar_sentenca.py   # Gate do pipeline-sentenca (varredura/--etapa/--gate)
-├── verificar_minuta_gabinete.py  # GABINETE: gate de ruídos, IDs, fecho e prazos da minuta
+├── verificar_minuta_gabinete.py  # GABINETE: gate de ruídos, IDs, prazos, matriz de pedidos, cerceamento e sucumbência
+├── prazos.py               # GABINETE: contagem de prazos em dias úteis com o calendário forense do TJRO
+├── pedidos.py              # GABINETE: matriz persistente de pedidos e questões (controle de omissão)
 ├── merge_sentenca.py       # Merge da sentença por script (sem LLM)
 ├── converter_autos.py      # PDFs → TXT com marcadores, OCR e triagem/leitura visual de páginas
 ├── preparar_google_docs.py # Prepara saídas para o Google Docs (MD→HTML + referência de upload)
@@ -255,7 +257,7 @@ data/                   # SAÍDAS DO SISTEMA — o ÚNICO destino canônico de s
 │       └── <numero>-*.md         # Artefatos gerados
 └── decisao/            # Processos para decisão
 
-docs/gabinete/          # Base de conhecimento do gabinete (Lei 3.896/2016, precedentes conferidos)
+docs/gabinete/          # Base de conhecimento do gabinete (Lei 3.896/2016 compilada, calendário forense, precedentes conferidos)
 ```
 
 ## Comandos Disponíveis

@@ -20,8 +20,11 @@ O fluxo de trabalho é este:
 3. Peça a tarefa: triagem (`triagem-processual-pje`), saneadora (`minuta-decisao-saneadora`),
    relatório (`relatorio-padrao-sentenca-saneador`), fundamentação tópico a tópico
    (`fundamentacao-de-sentenca`) ou revisão antes da assinatura (`revisao-de-minuta-ruidos-e-vicios`).
-4. Toda minuta passa pelo gate `scripts/verificar_minuta_gabinete.py`, que confere ruídos, fecho,
-   prazos e se cada ID citado existe nos autos.
+4. Toda minuta passa pelo gate `scripts/verificar_minuta_gabinete.py`, que confere ruídos, prazos,
+   se cada ID citado existe nos autos e, com `--pedidos`, se cada item da matriz de pedidos
+   (`scripts/pedidos.py`) foi respondido; também alerta risco de cerceamento de defesa e condenação
+   coletiva de litisconsortes em custas ou honorários. O fecho não é conferido (o PJe o insere).
+5. Prazos em dias úteis: `scripts/prazos.py`, com o calendário de `docs/gabinete/calendario-forense-tjro.json`.
 
 A pasta `data/gabinete/` não vai para o git, porque contém dados pessoais das partes. A base de
 conhecimento do gabinete (Lei estadual 3.896/2016 e precedentes conferidos) fica em `docs/gabinete/`.
