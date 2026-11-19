@@ -34,6 +34,7 @@ alterado, para que uma atualização do scaffold continue simples. Arquivos da c
 | `.claude/skills/triagem-processual-pje/`, `minuta-decisao-saneadora/`, `relatorio-padrao-sentenca-saneador/`, `fundamentacao-de-sentenca/`, `revisao-de-minuta-ruidos-e-vicios/` | Skills do gabinete, com texto original preservado e uma seção final de integração |
 | `scripts/verificar_minuta_gabinete.py` | Gate determinístico da minuta (ruídos, IDs × mapa, prazos, matriz de pedidos; alertas de cerceamento e de sucumbência entre litisconsortes; o fecho deixou de ser conferido porque o PJe o insere) |
 | `scripts/prazos.py` | Contagem de prazos em dias úteis com o calendário forense do TJRO (`docs/gabinete/calendario-forense-tjro.json`) |
+| `scripts/leitura_paginas.py` | Registro, por conversa, do modo de leitura de cada página (amarrado à sessão; recriado em cada conversa); transcrições visuais entram no corpus do `verificar_citacoes.py` |
 | `scripts/pedidos.py` | Matriz persistente de pedidos e questões por processo (`<CNJ>-pedidos.json`), conferida pelo gate |
 | `docs/gabinete/` | Base de conhecimento (Lei 3.896/2016 compilada, calendário forense, precedentes conferidos) |
 | `data/gabinete/.gitkeep` e `.gitignore` | Workspace dos processos do TJRO, fora do git; `.env` também passou a ser ignorado |
