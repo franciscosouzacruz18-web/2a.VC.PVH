@@ -28,8 +28,8 @@ O objetivo é entregar uma minuta pronta para assinatura, tecnicamente segura e 
 1. **Ler os autos integralmente** com a skill `leitura-autos-pdf-pje`. Se a análise do processo já foi feita na conversa, reaproveite-a.
 
 2. **Fazer a análise crítica.** Verifique e, se houver problema, aponte ao usuário:
-   - **Tempestividade da contestação:** conte os dias úteis (arts. 219, 224 e 335 do CPC), exclua feriados e indique o termo final.
-   - **Custas:** confira o recolhimento, inclusive o complementar. No TJRO, o art. 12, I, da Lei estadual 3.896/2016 exige 1% após a audiência de conciliação sem acordo.
+   - **Tempestividade da contestação e das especificações de prova:** conte os dias úteis com `python scripts/prazos.py --evento <AAAA-MM-DD> --dias 15` (ou `--disponibilizacao` para intimação pelo DJe; `--protocolo` diz se o ato foi tempestivo). Mostre ao usuário a premissa, o termo inicial, os feriados excluídos, os **presumidos** e o termo final (arts. 219, 224, 231 e 335 do CPC).
+   - **Custas:** confira o recolhimento, inclusive o complementar, na lei compilada em `docs/gabinete/lei-3896-2016-custas-tjro.md`. Pelo art. 12, I, da Lei estadual 3.896/2016, das custas de 2% devidas na distribuição, 1% fica adiado para até 5 (cinco) dias depois da audiência de conciliação, caso não haja acordo. Se a audiência não se realizou (por exemplo, por falta de citação), diga isso ao usuário antes de exigir a parcela adiada. Valores em reais da lei são reajustados anualmente (art. 42): para valor atual, consulte a tabela do ano ou sugira certidão da CPE.
    - **Citação e representação:** confira a regularidade.
    - **Preliminares e prejudiciais** pendentes, e pedidos ainda não apreciados.
    - **Divergências** entre documentos, cópias incompletas ou adulteradas e contradições entre alegação e prova.
@@ -37,6 +37,12 @@ O objetivo é entregar uma minuta pronta para assinatura, tecnicamente segura e 
    - **Provas:** quem pediu quais provas e quem ficou silente. A especificação pode estar espalhada pela inicial, pela contestação, pela réplica e pelas petições de provas.
    - **Documentos juntados depois da contestação** sem vista à parte contrária (art. 437, § 1º, do CPC).
    - **Ministério Público:** se há interesse que exija sua intervenção (art. 178 do CPC).
+
+2.5. **Decidir o caminho processual antes de redigir (saneamento ou julgamento antecipado).** A saneadora do art. 357 só cabe se houver prova a produzir. Monte, para o usuário, um quadro curto com cada fato controvertido e responda: ele depende de prova a produzir, ou se resolve por **interpretação do contrato ou da lei**, por **documento já juntado**, pela **presunção da revelia** ou pela **regra do ônus da prova** (art. 373)? E as provas requeridas: alguma é inútil, protelatória ou recai sobre fato que só por documento se prova (arts. 370, parágrafo único, e 443, I e II)?
+   - **Nenhum fato depende de prova a produzir:** proponha o julgamento antecipado (art. 355, I). Atenção à revelia: se o revel compareceu e requereu provas (art. 349), o inciso II do art. 355 fica afastado, mas o inciso I continua disponível; as provas dele são indeferidas na própria sentença, com motivação concreta (tópico "Do Julgamento Antecipado do Mérito" da skill `fundamentacao-de-sentenca`).
+   - **Há pendência que exige ato prévio à sentença** (custas sob pena de cancelamento da distribuição, valor da causa com contraditório prévio, regularização de representação): proponha uma decisão enxuta com essas providências e o anúncio do julgamento antecipado, sem pontos controvertidos.
+   - **Algum fato depende de prova:** siga com a saneadora, mas restrinja a prova deferida a esses fatos e indefira o resto com motivo concreto.
+   - Pergunte ao usuário qual caminho seguir antes de redigir. Ele decide; a recomendação vem com o risco de cada opção (cerceamento de defesa × instrução inútil).
 
 3. **Submeter as pendências ao usuário antes de redigir.** Liste, numeradas, as questões abertas que a saneadora poderia enfrentar e espere a resposta. As respostas são vinculantes:
    - **"Analisarei depois" ou "não comente":** o tema fica fora da fundamentação e também do relatório. Um relatório que registra pedido não decidido abre ponto de omissão (art. 1.022, II, do CPC). Avise do risco uma única vez, depois da minuta.
@@ -55,7 +61,7 @@ O objetivo é entregar uma minuta pronta para assinatura, tecnicamente segura e 
 
 6. **Redigir a fundamentação e o dispositivo** com os blocos do item 5, escolhendo apenas os pertinentes ao caso.
 
-7. **Conferir por script e entregar.** Grave a minuta em `data/gabinete/<CNJ>/<CNJ>-saneadora.md` e rode `python scripts/verificar_minuta_gabinete.py data/gabinete/<CNJ>/<CNJ>-saneadora.md --mapa data/gabinete/<CNJ>/mapa.json`. Corrija cada `[ERRO]` (IDs inexistentes, ruídos, fecho, prazos sem extenso) antes de entregar conforme o item 7.
+7. **Conferir por script e entregar.** Grave a minuta em `data/gabinete/<CNJ>/<CNJ>-saneadora.md` e rode `python scripts/verificar_minuta_gabinete.py data/gabinete/<CNJ>/<CNJ>-saneadora.md --mapa data/gabinete/<CNJ>/mapa.json`. Se houver matriz de pedidos (`<CNJ>-pedidos.json`, ver `scripts/pedidos.py`), acrescente `--pedidos data/gabinete/<CNJ>/<CNJ>-pedidos.json`. Corrija cada `[ERRO]` (IDs inexistentes, ruídos, prazos sem extenso, itens da matriz sem resposta) e responda a cada `[ALERTA]` antes de entregar conforme o item 7. O gate não confere o fecho (local, data, nome e cargo do magistrado): o módulo do PJe o insere ao lançar a minuta.
 
 ## 3. Estrutura da minuta
 

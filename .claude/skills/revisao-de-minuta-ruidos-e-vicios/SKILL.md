@@ -28,10 +28,10 @@ Leia a minuta inteira antes de anotar. Depois faça as passadas abaixo, nesta or
 Grave a minuta em arquivo (no workspace do processo, se houver) e rode:
 
 ```bash
-python scripts/verificar_minuta_gabinete.py <minuta.md> --mapa data/gabinete/<CNJ>/mapa.json
+python scripts/verificar_minuta_gabinete.py <minuta.md> --mapa data/gabinete/<CNJ>/mapa.json [--pedidos data/gabinete/<CNJ>/<CNJ>-pedidos.json]
 ```
 
-O script aponta, com o número da linha: comentários e bastidores de IA, marcadores ([[PENDENTE]], [Inserir], XXX), artefatos de cópia do PJe, listas e tabelas no corpo, fórmulas vedadas ("vistos, etc.", "mero aborrecimento", "o juiz não está obrigado a responder"), restos de modelo federal ("JUIZ FEDERAL"), prazos sem extenso ou com extenso divergente, abertura e fecho fora do padrão e, com `--mapa`, IDs citados que não existem nos autos. Use `--final` na versão para assinatura (pendências viram erro).
+O script aponta, com o número da linha: comentários e bastidores de IA, marcadores ([[PENDENTE]], [Inserir], XXX), artefatos de cópia do PJe, listas e tabelas no corpo, fórmulas vedadas ("vistos, etc.", "mero aborrecimento", "o juiz não está obrigado a responder"), restos de modelo federal ("JUIZ FEDERAL"), prazos sem extenso ou com extenso divergente, abertura fora do padrão e, com `--mapa`, IDs citados que não existem nos autos. Com `--pedidos`, confere a matriz de pedidos (`scripts/pedidos.py`): item pendente ou decidido sem menção na minuta. Emite ainda dois alertas de juízo, que a revisão deve responder um a um: **cerceamento** (a minuta indefere provas e conclui por falta de prova em outro ponto) e **sucumbência entre litisconsortes** (condenação coletiva "dos requeridos" em custas ou honorários, art. 87 do CPC). O fecho (local, data, nome e cargo do magistrado) não é conferido: o módulo do PJe o insere ao lançar a minuta. Use `--final` na versão para assinatura (pendências viram erro). Se o operador estiver minutando num Google Doc, baixe o texto atual do Doc para o workspace e revise essa versão.
 
 Se houver `processo.txt` no workspace, rode também `python scripts/verificar_citacoes.py data/gabinete/<CNJ> --doc <caminho-da-minuta>`: cada trecho entre aspas longo deve ser cópia exata dos autos (ou do arquivo de fontes, se houve pesquisa pedida pelo operador).
 
@@ -61,10 +61,10 @@ Para cada achado, indique o recurso provável e o dispositivo.
 6. Fundamentação deficiente (art. 489, § 1º, I a VI): paráfrase de lei sem aplicação ao caso; conceito indeterminado sem explicação; precedente citado sem demonstrar a semelhança; parágrafos-padrão genéricos (ex.: "o juiz não está obrigado a responder todos os argumentos"), especialmente se já criticados em recurso anterior no mesmo processo.
 7. Decisão surpresa (art. 10 e art. 493, parágrafo único): fundamento ou fato decisivo que as partes não debateram.
 8. Congruência (arts. 141 e 492): decisão além, fora ou aquém do pedido.
-9. Prova e ônus: julgamento antecipado com pedido de prova não decidido; inversão do ônus aplicada ou negada sem prévia definição; conclusão que depende de diligência indeferida (risco de cerceamento de defesa).
+9. Prova e ônus: julgamento antecipado com pedido de prova não decidido; prova indeferida e, em outro tópico, conclusão desfavorável a quem a pediu por falta de prova que ela poderia suprir (cerceamento de defesa); inversão do ônus aplicada ou negada sem prévia definição; conclusão que depende de diligência indeferida (risco de cerceamento de defesa).
 10. Coisa julgada, preclusão e vinculação: desrespeito a acórdão anterior no mesmo processo (fundamentos determinantes de anulação); decisões interlocutórias já preclusas; precedentes vinculantes (STF/STJ/IRDR) e teses superadas.
 11. Precedentes citados: existência, órgão, data e coerência com a tese atual. Não declare um precedente inexistente sem conferir; indique "a conferir em fonte oficial".
-12. Dispositivo: congruência com a fundamentação; menção a cada pedido e parte; base dos honorários (art. 85, §§ 2º e 8º); suspensão da exigibilidade pela gratuidade (art. 98, § 3º); custas; providências finais.
+12. Dispositivo: congruência com a fundamentação; menção a cada pedido e parte; base dos honorários (art. 85, §§ 2º e 8º); suspensão da exigibilidade pela gratuidade (art. 98, § 3º); custas; providências finais. Com litisconsortes, confira parte por parte: quem venceu integralmente não paga custas nem honorários; os vencidos respondem proporcionalmente (art. 87); honorários só para a parte com advogado constituído (confira a procuração, não o cadastro do PJe); vedada a compensação (art. 85, § 14).
 13. Em decisão interlocutória, verifique se o capítulo é agravável (art. 1.015 do CPC) e se a fundamentação resiste ao agravo; em sentença, lembre que questões interlocutórias resolvidas nela se impugnam por apelação (art. 1.009, § 3º).
 
 ### Passada C — Coerência com o processo

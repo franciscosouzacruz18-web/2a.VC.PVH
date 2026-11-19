@@ -70,6 +70,24 @@ Evitar sites de terceiros para dividir o PDF: os autos têm dados pessoais das p
    foto, print, digitalização ruim) vai para `<CNJ>-paginas-visuais.md`, com ID e página do
    PDF. Ignora timbre de escritório, marca d'água e logotipos. Leva cerca de 5 minutos para
    500 páginas.
+1.6. **Registro de leitura desta conversa (obrigatório em toda conversa).**
+   ```bash
+   python3 scripts/leitura_paginas.py iniciar --workspace data/gabinete/<CNJ>
+   ```
+   Cria `<CNJ>-leitura-sessao.md` (e `.json`), com o modo de leitura de cada página: TEXTO, OCR,
+   VISUAL ou PENDENTE. O registro vale **só para a conversa atual**: fica amarrado à sessão
+   (`CLAUDE_CODE_SESSION_ID`), e na conversa seguinte é descartado e recriado do zero. Rode o
+   `iniciar` no começo de toda conversa que trabalhe o processo, mesmo que o workspace já exista;
+   nunca trate como lida uma página só porque foi vista em conversa anterior.
+   - A cada página aberta como imagem: `python3 scripts/leitura_paginas.py marcar --workspace <W>
+     --pag <PDF p.> --obs "<o que é>"`, com `--transcricao "<trecho>"` quando a página for citada
+     entre aspas (a transcrição entra no corpus do `verificar_citacoes.py` e corrige leituras
+     erradas do OCR, como "92" no lugar de "9ª"). Página da fila visual cujo conteúdo útil foi
+     lido pela camada de texto: `--modo TEXTO`.
+   - Antes de entregar análise ou minuta: `python3 scripts/leitura_paginas.py conferir
+     --workspace <W> --doc <minuta>` aponta páginas citadas que continuam PENDENTES.
+   - Ao responder ao usuário sobre o que foi lido, use o resumo do registro (quantas páginas por
+     modo e quais seguem pendentes).
 2. **Autuação.** Ler `capa.txt` e registrar classe, valor, gratuidade, tutela, segredo, prioridade, partes e advogados.
 3. **Texto por documento.** Ler `docs/<ID>.txt`. Cada página vem marcada como `[pág. N | PDF p. X]`.
    - Ler na íntegra a inicial, as emendas, todas as decisões e despachos, a contestação, a réplica, as especificações de provas, as certidões e as petições posteriores.
@@ -80,8 +98,9 @@ Evitar sites de terceiros para dividir o PDF: os autos têm dados pessoais das p
    nem consideram o OCR já feito). Leitura visual completa só quando a tarefa depende das provas
    (sentença, análise probatória) ou quando o usuário pedir; nas demais, ler as páginas que a
    tarefa usar. Em qualquer caso, **documento citado é documento lido**: antes de entregar,
-   `python3 scripts/converter_autos.py citadas --workspace data/gabinete/<CNJ> --doc <minuta>`
-   aponta páginas citadas ainda não lidas.
+   `python3 scripts/leitura_paginas.py conferir --workspace data/gabinete/<CNJ> --doc <minuta>`
+   aponta páginas citadas ainda não lidas nesta conversa (o `converter_autos.py citadas` continua
+   disponível, mas não sabe o que foi lido na conversa).
    - Poucas páginas: ler aqui mesmo, como abaixo.
    - Muitas páginas: despachar o agente `descritor-visual` com as linhas `LER:` (até ~60 páginas
      por agente, em paralelo), cabeçalho `## PDF p. X` por página, e incorporar com
@@ -90,6 +109,7 @@ Evitar sites de terceiros para dividir o PDF: os autos têm dados pessoais das p
    - Renderizar: `pdftoppm -r 110 -f X -l X -png autos.pdf <workspace>/img/v`.
    - Abrir a imagem com Read e ler campos, datas, valores, assinaturas e carimbos.
    - Para números, datas, CPFs e valores, ampliar o recorte: `pdftoppm -r 200 -f X -l X -x <x> -y <y> -W <largura> -H <altura> -png ...`.
+   - Registrar a leitura: `python3 scripts/leitura_paginas.py marcar --workspace <W> --pag X` (passo 1.6).
 5. **Páginas com texto e imagem** (na lista do passo 1.5 como "contém imagem relevante"). Olhar a imagem: podem ser prints de sistemas, TOIs, ARs, tabelas de custas ou trechos de contrato que a parte usa como prova.
 6. **OCR por confiança.** O texto marcado `[TEXTO POR OCR — confiança N%]` (confiança alta)
    vale como texto do documento e pode ser usado e citado como os demais, informando que a

@@ -9,10 +9,18 @@ congruência, decisão surpresa) continua com a revisão feita pelo modelo e pel
 Só a MINUTA é conferida: se o arquivo trouxer o separador de entrega (linha "---"),
 o que vem depois dele (comentários ao operador) fica fora do gate.
 
+O fecho (local, data, nome e cargo do magistrado) não é conferido: o módulo do PJe o insere
+automaticamente ao lançar a minuta.
+
+Alertas de juízo (não bloqueiam, mas devem ser respondidos antes de entregar):
+  - cerceamento: a minuta indefere provas e, em outro ponto, conclui por falta de prova;
+  - sucumbência: condenação coletiva "dos requeridos" em custas/honorários (art. 87 do CPC).
+
 Uso:
-  python scripts/verificar_minuta_gabinete.py <minuta.md> [--mapa <mapa.json>] [--final]
-      --mapa   confere se cada "ID nnnnnnnnn" citado existe nos autos (mapa.json)
-      --final  versão para assinatura: [[PENDENTE: ...]] passa a ser ERRO
+  python scripts/verificar_minuta_gabinete.py <minuta.md> [--mapa <mapa.json>] [--pedidos <json>] [--final]
+      --mapa     confere se cada "ID nnnnnnnnn" citado existe nos autos (mapa.json)
+      --pedidos  confere a matriz <CNJ>-pedidos.json (scripts/pedidos.py) contra a minuta
+      --final    versão para assinatura: [[PENDENTE: ...]] e itens pendentes da matriz passam a ser ERRO
 
 Saída: linhas [ERRO] / [ALERTA] com o número da linha e o trecho.
 Exit: 0 = sem erros (alertas não bloqueiam); 1 = há erros; 2 = erro de uso.
@@ -84,6 +92,66 @@ RE_PENDENTE = re.compile(r"\[\[PENDENTE[^\]]*\]\]")
 ABERTURAS = ("despacho", "decisao", "sentenca", "poder judiciario")
 
 
+# Cerceamento de defesa: prova indeferida × pedido rejeitado por falta de prova (arts. 370 e 373 do CPC)
+RE_INDEFERE_PROVA = re.compile(
+    r"(indefiro|indeferid[oa]s?|dispenso|desnecessari[oa]s?|irrelevante)[^.]{0,160}"
+    r"(prova|depoiment|testemunh|oitiva|pericia|inspecao|exibicao)"
+    r"|(prova|depoiment|testemunh|oitiva|pericia)[^.]{0,80}(indeferid|desnecessari|dispensavel|irrelevante)")
+RE_FALTA_PROVA = re.compile(
+    r"nao (ficou |restou |foi |esta |estao |foram )?(demonstrad|comprovad|provad)"
+    r"|(ausen(te|cia)|falta|carencia|insuficien(te|cia)|mingua) (de |da |do )?(prova|demonstracao|comprovacao)"
+    r"|sem prova (do|da|de)|nao ha (nos autos )?(prova|comprovante|documento|recibo)"
+    r"|nao se desincumbiu|onus (que )?(lhe|ao autor|a parte autora) (cabia|competia)[^.]{0,40}nao"
+    r"|prova segura|nao (se )?comprovou|nao comprovaram|nao demonstrou|nao demonstraram")
+
+# Sucumbência entre litisconsortes (art. 87 do CPC)
+RE_INICIO_DISPOSITIVO = re.compile(r"^\W*(dispositivo|diante do exposto|ante o exposto|isso posto|pelo exposto)")
+RE_CONDENA_COLETIVO = re.compile(
+    r"conden\w*[^.]{0,40}\b(os|as) (requerid[oa]s|reus|res|executad[oa]s|embargad[oa]s|demandad[oa]s)\b"
+    r"[^.]{0,120}(custas|honorario|despesas)"
+    r"|\b(os|as) (requerid[oa]s|reus|res|executad[oa]s|embargad[oa]s) (ao|a|no) pagamento"
+    r"|(custas|honorario)[^.]{0,80}\b(dos|das|aos|as|pelos|pelas) (requerid[oa]s|reus|res)\b"
+    r"|(patrono|advogad[oa]|procurador)e?s? d(os|as) (requerid[oa]s|reus|res)\b")
+RE_REJEITA_EM_FACE = re.compile(
+    r"(rejeito|julgo improcedente|improcedente|extingo|exclu\w*)[^.]{0,120}em (face|desfavor|relacao) "
+    r"(d[oa]s? )?(requerid[oa]|reu|re)\b ([a-z]+)")
+
+
+def alertas_cerceamento(linhas):
+    indef = [(n, l) for n, l in enumerate(linhas, 1) if RE_INDEFERE_PROVA.search(norm(l))]
+    falta = [(n, l) for n, l in enumerate(linhas, 1) if RE_FALTA_PROVA.search(norm(l))]
+    if not indef or not falta:
+        return []
+    li = ", ".join(str(n) for n, _ in indef[:6])
+    lf = ", ".join(str(n) for n, _ in falta[:15]) + (" ..." if len(falta) > 15 else "")
+    return [f"cerceamento de defesa: a minuta indefere provas (linha(s) {li}) e conclui por falta de prova "
+            f"em outro(s) ponto(s) (linha(s) {lf}). Para cada conclusão desfavorável a quem pediu a prova "
+            f"indeferida, confira se essa prova poderia suprir o ponto; se puder, fundamente pela "
+            f"interpretação do contrato, pela necessidade de documento (art. 443, II, do CPC) ou explique "
+            f"por que a prova indeferida não supriria a falta — primeira ocorrência: "
+            f"\"{falta[0][1].strip()[:90]}\""]
+
+
+def alertas_sucumbencia(linhas):
+    out, no_disp, rejeitados = [], False, set()
+    for n, l in enumerate(linhas, 1):
+        ln = norm(l).strip(" *_")
+        if RE_INICIO_DISPOSITIVO.match(ln):
+            no_disp = True
+        for m in RE_REJEITA_EM_FACE.finditer(ln):
+            rejeitados.add(m.group(5))
+        if no_disp and RE_CONDENA_COLETIVO.search(ln):
+            msg = (f"linha {n}: condenação coletiva em custas/honorários ou referência genérica ao "
+                   f"advogado do polo — confira o resultado de cada litisconsorte (art. 87 do CPC): "
+                   f"quem venceu integralmente não paga; honorários só a quem tem advogado constituído; "
+                   f"vedada a compensação (art. 85, § 14)")
+            if rejeitados:
+                msg += (" — ATENÇÃO: a minuta rejeita pedido(s) em face de requerido(s) específico(s) ("
+                        + ", ".join(sorted(rejeitados)) + ")")
+            out.append(msg + f" — \"{l.strip()[:90]}\"")
+    return out
+
+
 def separar_minuta(texto):
     """Minuta = tudo antes da primeira linha que é só '---' (separador de entrega)."""
     linhas = texto.splitlines()
@@ -93,10 +161,25 @@ def separar_minuta(texto):
     return linhas, False
 
 
-def verificar(caminho, mapa=None, final=False):
+def carregar_pedidos_mod():
+    """Importa scripts/pedidos.py pelo caminho (funciona também com python -I)."""
+    import importlib.util
+    caminho = os.path.join(os.path.dirname(os.path.abspath(__file__)), "pedidos.py")
+    spec = importlib.util.spec_from_file_location("pedidos_gabinete", caminho)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def verificar(caminho, mapa=None, final=False, pedidos=None):
     texto = open(caminho, encoding="utf-8").read()
     linhas, tem_sep = separar_minuta(texto)
     erros, alertas = [], []
+    if pedidos:
+        mod = carregar_pedidos_mod()
+        e_p, a_p = mod.verificar(json.load(open(pedidos, encoding="utf-8")), "\n".join(linhas), final)
+        erros.extend(f"matriz de pedidos: {e}" for e in e_p)
+        alertas.extend(f"matriz de pedidos: {a}" for a in a_p)
 
     def add(nivel, n, msg, trecho=""):
         trecho = trecho.strip()
@@ -145,12 +228,11 @@ def verificar(caminho, mapa=None, final=False):
         if not primeira.startswith(ABERTURAS):
             erros.append(f"linha 1: o ato deve abrir com DESPACHO, DECISÃO, SENTENÇA ou o cabeçalho "
                          f"da vara — \"{corpo[0].strip()[:60]}\"")
-        cauda = norm("\n".join(corpo[-6:]))
-        if "porto velho/ro, data da assinatura eletronica." not in cauda:
-            erros.append("fecho: falta \"Porto Velho/RO, data da assinatura eletrônica.\"")
-        if not re.search(r"ju[ií]z(a|\(a\))? de direito\W*$", cauda.strip()):
-            erros.append("fecho: o ato deve terminar com o nome do juiz seguido de \"Juiz de Direito\"")
+        # Fecho (local, data, nome e cargo do magistrado) NÃO é conferido: o módulo do PJe o
+        # acrescenta automaticamente ao lançar a minuta.
         tudo = norm("\n".join(corpo))
+        alertas.extend(alertas_cerceamento(linhas))
+        alertas.extend(alertas_sucumbencia(linhas))
         if re.search(r"intime-se pessoalmente|oficie-se|intimacao pessoal|intime-se o perito"
                      r"|intimem-se as testemunhas", tudo) and "sirva a presente" not in tudo:
             alertas.append("há intimação pessoal ou ofício sem \"SIRVA A PRESENTE COMO MANDADO/OFÍCIO\"")
@@ -172,14 +254,16 @@ def main():
     ap.add_argument("minuta")
     ap.add_argument("--mapa", help="mapa.json gerado por mapear_autos.py")
     ap.add_argument("--final", action="store_true", help="versão para assinatura: pendências viram erro")
+    ap.add_argument("--pedidos", help="<CNJ>-pedidos.json (scripts/pedidos.py): confere se a minuta responde a cada item")
     a = ap.parse_args()
     if not os.path.isfile(a.minuta):
         print(f"[ERRO] minuta inexistente: {a.minuta}")
         sys.exit(2)
-    if a.mapa and not os.path.isfile(a.mapa):
-        print(f"[ERRO] mapa inexistente: {a.mapa}")
-        sys.exit(2)
-    sys.exit(verificar(a.minuta, a.mapa, a.final))
+    for rotulo, arq in (("mapa", a.mapa), ("matriz de pedidos", a.pedidos)):
+        if arq and not os.path.isfile(arq):
+            print(f"[ERRO] {rotulo} inexistente: {arq}")
+            sys.exit(2)
+    sys.exit(verificar(a.minuta, a.mapa, a.final, a.pedidos))
 
 
 if __name__ == "__main__":

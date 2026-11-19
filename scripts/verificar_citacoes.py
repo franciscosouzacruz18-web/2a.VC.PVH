@@ -80,6 +80,19 @@ def carregar_corpus(workspace, ident):
         p = os.path.join(workspace, nome)
         if os.path.exists(p):
             partes.append(_norm(open(p, encoding="utf-8", errors="replace").read()))
+    # Transcrições de páginas lidas visualmente NESTA conversa (scripts/leitura_paginas.py):
+    # corrigem leituras erradas do OCR. Registro de outra conversa é ignorado.
+    p = os.path.join(workspace, ident + "-leitura-sessao.json")
+    if os.path.exists(p):
+        reg = json.load(open(p, encoding="utf-8"))
+        sessao = os.environ.get("CLAUDE_CODE_SESSION_ID") or ""
+        if not sessao or reg.get("sessao") == sessao:
+            trans = [v["transcricao"] for v in reg.get("paginas", {}).values() if v.get("transcricao")]
+            if trans:
+                partes.append(_norm("  ".join(trans)))
+                avisos.append(f"{len(trans)} transcrição(ões) visual(is) desta conversa no corpus")
+        else:
+            avisos.append("registro de leitura de outra conversa ignorado")
     if len(partes) == 0:
         avisos.append("corpus VAZIO (nem fontes.json nem autos)")
     return "  ".join(partes), avisos

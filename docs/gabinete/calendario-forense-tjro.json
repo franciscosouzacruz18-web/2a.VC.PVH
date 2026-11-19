@@ -1,0 +1,32 @@
+{
+  "descricao": "Calendário forense usado por scripts/prazos.py para contar prazos em dias úteis (art. 219 do CPC) na 2ª Vara Cível de Porto Velho (TJRO).",
+  "fonte_oficial": "https://www.tjro.jus.br/feriados-locais",
+  "como_atualizar": "O site do TJRO bloqueia acesso automatizado (página 'suspeita de robotização'). Abra a página no navegador, copie os feriados e suspensões do ano e registre cada um em 'datas', com a fonte (ato normativo ou página) e conferido=true. Datas com conferido=false são tratadas como presumidas e aparecem como tal na saída do script.",
+  "atualizado_em": "2026-11-19",
+  "regras": {
+    "recesso_art_220_cpc": {
+      "inicio_mm_dd": "12-20",
+      "fim_mm_dd": "01-20",
+      "efeito": "suspende o curso dos prazos processuais (art. 220 do CPC), inclusive nas datas finais"
+    },
+    "sabados_e_domingos": "não são dias úteis (art. 216 do CPC)"
+  },
+  "nacionais_fixos": [
+    {"mm_dd": "01-01", "nome": "Confraternização Universal", "fundamento": "Lei 662/1949"},
+    {"mm_dd": "04-21", "nome": "Tiradentes", "fundamento": "Lei 662/1949"},
+    {"mm_dd": "05-01", "nome": "Dia do Trabalho", "fundamento": "Lei 662/1949"},
+    {"mm_dd": "09-07", "nome": "Independência do Brasil", "fundamento": "Lei 662/1949"},
+    {"mm_dd": "10-12", "nome": "Nossa Senhora Aparecida", "fundamento": "Lei 6.802/1980"},
+    {"mm_dd": "11-02", "nome": "Finados", "fundamento": "Lei 662/1949"},
+    {"mm_dd": "11-15", "nome": "Proclamação da República", "fundamento": "Lei 662/1949"},
+    {"mm_dd": "11-20", "nome": "Dia Nacional de Zumbi e da Consciência Negra", "fundamento": "Lei 14.759/2023"},
+    {"mm_dd": "12-25", "nome": "Natal", "fundamento": "Lei 662/1949"}
+  ],
+  "moveis_presumidos": [
+    {"dias_da_pascoa": -48, "nome": "Segunda-feira de Carnaval", "observacao": "sem expediente forense por costume/ato do Tribunal: presumido, conferir o calendário do ano"},
+    {"dias_da_pascoa": -47, "nome": "Terça-feira de Carnaval", "observacao": "presumido, conferir o calendário do ano"},
+    {"dias_da_pascoa": -2, "nome": "Sexta-feira da Paixão", "observacao": "presumido, conferir o calendário do ano"},
+    {"dias_da_pascoa": 60, "nome": "Corpus Christi", "observacao": "presumido, conferir o calendário do ano"}
+  ],
+  "datas": []
+}
