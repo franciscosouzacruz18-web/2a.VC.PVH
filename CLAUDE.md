@@ -74,7 +74,9 @@ Relacione cada fato relevante ao documento de origem, com ID e página.
 
 Movimentos não vêm no PDF (conclusão, decurso de prazo, publicação no DJe). Conte prazos em dias úteis (art. 219 do CPC), a partir das datas dos próprios documentos, e explicite a premissa da contagem, o termo inicial, os feriados e suspensões excluídos e o termo final. Quando a data de publicação ou de conclusão decidir a questão, pergunte ao usuário.
 
-Faça a contagem com `python scripts/prazos.py --evento <AAAA-MM-DD> --dias <N>` (ou `--disponibilizacao` para intimação pelo DJe, `--protocolo` para dizer se o ato foi tempestivo, `--dobro` nos casos legais). O script usa o calendário versionado `docs/gabinete/calendario-forense-tjro.json` (feriados nacionais, datas móveis presumidas, recesso do art. 220) e mostra a premissa, os dias excluídos e os feriados apenas **presumidos**; repasse isso ao usuário. Calendário forense oficial: https://www.tjro.jus.br/feriados-locais (o site bloqueia acesso automatizado: os feriados locais do ano são registrados no JSON a partir da consulta do usuário). Se o ano não tiver feriados locais registrados, diga isso e quais foram presumidos.
+O calendário forense não fica no repositório: feriados são incluídos ou transferidos por atos esparsos da Presidência do TJRO, e só a página oficial (https://www.tjro.jus.br/feriados-locais, uma página por ano: `/feriados-locais/feriados-AAAA`) reflete a versão vigente. O site bloqueia acesso automatizado e isso não deve ser contornado (nada de se passar por navegador). Por isso, antes de contar um prazo, peça ao usuário a página de cada ano que a conta alcança, salva no navegador (Ctrl+S) ou com o texto copiado (Ctrl+A, Ctrl+C), e registre-a com `python scripts/calendario_tjro.py registrar --arquivo <arquivo>`. O registro vale só para a conversa em que foi feito. Se o usuário informar que o site ainda não tem o ano (página inexistente), registre `python scripts/calendario_tjro.py registrar --ano AAAA --nao-publicado`: as datas desse ano passam a ser presumidas a partir do último calendário registrado.
+
+Faça a contagem com `python scripts/prazos.py --evento <AAAA-MM-DD> --dias <N>` (ou `--disponibilizacao` para intimação pelo DJe, `--protocolo` para dizer se o ato foi tempestivo, `--dobro` nos casos legais, `--feriado AAAA-MM-DD="motivo"` para suspensão avulsa, como indisponibilidade do PJe). Pontos facultativos do calendário contam como dias sem expediente (art. 216 do CPC); ponto facultativo só em parte do dia conta como útil, com aviso se for o termo inicial ou final (art. 224, § 1º). O script mostra a premissa, o ato do TJRO usado em cada ano, os dias excluídos, as datas apenas **presumidas** e marca a conta como **PROVISÓRIA** se algum ano não tiver a página oficial registrada na conversa; repasse tudo isso ao usuário e não trate conta provisória como definitiva.
 
 Refaça toda conta antes de afirmar (de preferência com um cálculo em Python, mostrado ao usuário): acordos, parcelas, custas, depósitos, levantamentos, limites de penhora, valor da causa. Quando a conclusão depender de comparação com um limite, parta dos números da parte que tem o ônus, mostre o cálculo e o resultado em reais e teste se a conclusão depende de um único item.
 
@@ -243,6 +245,7 @@ scripts/                # GATES DETERMINÍSTICOS (v3.0)
 ├── verificar_sentenca.py   # Gate do pipeline-sentenca (varredura/--etapa/--gate)
 ├── verificar_minuta_gabinete.py  # GABINETE: gate de ruídos, IDs, prazos, matriz de pedidos, cerceamento e sucumbência
 ├── prazos.py               # GABINETE: contagem de prazos em dias úteis com o calendário forense do TJRO
+├── calendario_tjro.py      # GABINETE: lê a página oficial de feriados do TJRO enviada pelo usuário (registro por conversa)
 ├── pedidos.py              # GABINETE: matriz persistente de pedidos e questões (controle de omissão)
 ├── leitura_paginas.py      # GABINETE: registro, por conversa, do modo de leitura de cada página
 ├── merge_sentenca.py       # Merge da sentença por script (sem LLM)
@@ -258,7 +261,7 @@ data/                   # SAÍDAS DO SISTEMA — o ÚNICO destino canônico de s
 │       └── <numero>-*.md         # Artefatos gerados
 └── decisao/            # Processos para decisão
 
-docs/gabinete/          # Base de conhecimento do gabinete (Lei 3.896/2016 compilada, calendário forense, precedentes conferidos)
+docs/gabinete/          # Base de conhecimento do gabinete (Lei 3.896/2016 compilada, precedentes conferidos)
 ```
 
 ## Comandos Disponíveis

@@ -24,7 +24,9 @@ O fluxo de trabalho é este:
    se cada ID citado existe nos autos e, com `--pedidos`, se cada item da matriz de pedidos
    (`scripts/pedidos.py`) foi respondido; também alerta risco de cerceamento de defesa e condenação
    coletiva de litisconsortes em custas ou honorários. O fecho não é conferido (o PJe o insere).
-5. Prazos em dias úteis: `scripts/prazos.py`, com o calendário de `docs/gabinete/calendario-forense-tjro.json`.
+5. Prazos em dias úteis: `scripts/prazos.py`. O calendário forense não fica no repositório: a página
+   oficial do ano (https://www.tjro.jus.br/feriados-locais) é salva ou copiada no navegador pelo
+   usuário e registrada na conversa com `scripts/calendario_tjro.py registrar`.
 
 A pasta `data/gabinete/` não vai para o git, porque contém dados pessoais das partes. A base de
 conhecimento do gabinete (Lei estadual 3.896/2016 e precedentes conferidos) fica em `docs/gabinete/`.
