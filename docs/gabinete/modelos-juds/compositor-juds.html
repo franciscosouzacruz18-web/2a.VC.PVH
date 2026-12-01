@@ -209,14 +209,14 @@ const PAT={
   IMP]},
  infojud:{n:'INFOJUD',d:'Receita Federal',dp:t=>`**DEFIRO** a quebra do sigilo fiscal ${t.dvDe} por meio do sistema INFOJUD.`,res:[
   {k:'real',l:'Realizada, documentos anexos',tone:'pos',fs:[{k:'docs',l:'O que veio (opcional)',ph:'declarações de imposto de renda de 2024 a 2026',wide:1}],fn:(f,t)=>({p:has(f.docs)?[`Nesta data, foram obtidas ${v(f.docs)}, conforme documentos anexos.`]:[],cr:['manifeste-se acerca dos documentos fiscais solicitados'],sig:1,det:1,pz10:1})},
-  {k:'omisso',l:'Sem declarações',tone:'neg',fs:[F.id],fn:(f,t)=>({p:[`Realizada a consulta, não foram localizadas declarações de imposto de renda entregues ${t.dv==='a parte executada'?'pela parte executada':'pela parte requerida'} nos últimos exercícios, ${anexo(f)}.`],sig:1,frust:1,det:1})},
+  {k:'omisso',l:'Omisso perante o fisco',tone:'neg',fs:[{k:'ex',l:'Exercícios omissos',type:'sel',opts:[['1','Último exercício'],['2','2 últimos'],['3','3 últimos'],['5','5 últimos']],def:'2'},F.id],fn:(f,t)=>({p:[ct(f,`em consulta ao sistema on-line da Receita Federal, verifiquei que ${t.dv} se encontra omissa perante o fisco ${+f.ex===1?'no último exercício':`nos ${+f.ex} (${ext(f.ex)}) últimos exercícios`}, ${has(f.id)?anexo(f):'conforme se infere do demonstrativo anexo'}.`)],sig:1,frust:1,det:1})},
   {k:'sembens',l:'Declarações sem bens',tone:'neg',fs:[F.id],fn:(f,t)=>({p:[`Realizada a consulta, as declarações obtidas não indicam bens ou direitos penhoráveis, ${anexo(f)}.`],sig:1,frust:1,det:1})},
   IMP]},
  prevjud:{n:'PREVJUD',d:'Vínculos e benefícios (CNIS)',dp:t=>`**DEFIRO** o pedido de pesquisa de vínculo empregatício ${t.dvDe}.`,res:[
   {k:'real',l:'Realizada',tone:'pos',fs:[{k:'res',l:'Resultado (opcional)',type:'sel',opts:[['','Não descrever'],['vinc','Vínculo ativo'],['benef','Recebe benefício'],['nada','Nada consta']],def:''},{k:'emp',l:'Empregador ou benefício (opcional)',ph:'Empresa X Ltda.',when:f=>f.res==='vinc'||f.res==='benef'}],fn:(f,t)=>({p:[`Nesta data, realizei consulta ao Cadastro Nacional de Informações Sociais (CNIS/INSS), por meio do sistema PREVJUD, visando obter informações acerca de vínculo empregatício ${t.dvDe}, a fim de obter dados de seu paradeiro ou verificar se recebe algum benefício ou renda, nos termos requeridos ${t.crPor}.`+({vinc:` A consulta indicou vínculo de emprego ativo${has(f.emp)?' com '+v(f.emp):''}.`,benef:` A consulta indicou o recebimento de benefício${has(f.emp)?' ('+v(f.emp)+')':''}.`,nada:' A consulta não indicou vínculo ativo nem benefício.'}[f.res]||'')],cr:['manifeste-se sobre os documentos juntados e anexe cálculo atualizado da dívida'],sig:1,pz10:1,frust:f.res==='nada'?1:0})},
   IMP]},
  sniper:{n:'SNIPER',d:'Investigação patrimonial (CNJ)',dp:()=>'**DEFIRO** a pesquisa de relações patrimoniais via sistema SNIPER.',res:[
-  {k:'real',l:'Realizada, espelhos anexos',tone:'pos',own:1,fs:[{k:'escl',l:'Incluir o esclarecimento sobre o SNIPER',type:'chk',def:true},{k:'ach',l:'O que o relatório indicou (opcional)',type:'ta',ph:'participação societária na empresa X'}],fn:(f,t)=>({p:[...(f.escl?[ESCS(t)]:[]),`${f.escl?'Sendo assim, ':''}**DEFIRO** o pedido${has(S.idPet)?' de ID '+v(S.idPet):''}.`,`**PROCEDI**, nesta data, à pesquisa de relações patrimoniais via sistema SNIPER junto ao CPF/CNPJ ${t.dvDe}, conforme espelhos anexos.${has(f.ach)?' O relatório indicou '+v(f.ach)+'.':''}`],cr:has(f.ach)?['indique, de forma específica, os bens que pretende penhorar entre os apontados no relatório']:[],sig:1,frust:has(f.ach)?0:1,friso:1})},
+  {k:'real',l:'Realizada, espelhos anexos',tone:'pos',own:1,fs:[{k:'escl',l:'Incluir o esclarecimento sobre o SNIPER',type:'chk',def:true},{k:'ach',l:'O que o relatório indicou (opcional)',type:'ta',ph:'participação societária na empresa X'}],fn:(f,t)=>({p:[...(f.escl?[ESCS(t)]:[]),`${f.escl?'Sendo assim, ':''}**DEFIRO** o pedido ${has(S.idPet)?'de ID '+v(S.idPet):'de diligência via sistema SNIPER'}.`,`**PROCEDI**, nesta data, à pesquisa de relações patrimoniais via sistema SNIPER junto ao CPF/CNPJ ${t.dvDe}, conforme espelhos anexos.${has(f.ach)?' O relatório indicou '+v(f.ach)+'.':''}`],cr:has(f.ach)?['indique, de forma específica, os bens que pretende penhorar entre os apontados no relatório']:[],sig:1,frust:has(f.ach)?0:1,friso:1})},
   IMP]},
  ccs:{n:'CCS-Bacen',d:'Relacionamentos bancários',dp:t=>`**DEFIRO** a consulta ao Cadastro de Clientes do Sistema Financeiro Nacional (CCS-Bacen) em nome ${t.dvDe}.`,res:[
   {k:'pos',l:'Positivo',tone:'pos',fs:[{k:'inst',l:'Instituições',ph:'Banco X, Cooperativa Y',wide:1},F.id],fn:(f,t)=>({p:[`Realizada a consulta, foram identificados relacionamentos com ${v(f.inst,'instituições')}, ${anexo(f)}.`],cr:['indique em quais instituições pretende nova tentativa de bloqueio'],sig:1})},
@@ -227,7 +227,13 @@ const PAT={
   {k:'neg',l:'Negativo',tone:'neg',fs:[F.id],fn:(f,t)=>({p:[ct(f,`a pesquisa não localizou imóveis registrados em nome ${t.dvDe}, ${anexo(f)}.`)],frust:1})},
   PROT('pesquisa'),IMP]},
  cnib:{n:'CNIB',d:'Indisponibilidade de bens',dp:()=>'',res:[
-  {k:'inc',l:'Cadastrar indisponibilidade',tone:'pos',own:1,fs:[],fn:(f,t)=>({p:[`**DEFIRO** o cadastro de ordem de indisponibilidade de bens ${t.dvDe} na Central Nacional de Indisponibilidade de Bens (CNIB), como medida necessária ao cumprimento da obrigação (art. 139, IV, do CPC). A ordem será cancelada quando houver penhora de bens suficientes ou satisfação do crédito.`],det:1})},
+  {k:'inc',l:'Indisponibilidade genérica (ex.: após agravo)',tone:'pos',own:1,fs:[{k:'ag',l:'Nº do agravo (opcional)',ph:'0806095-19.2026.8.22.0000'},{k:'id',l:'ID da decisão do agravo (opcional)',ph:'139704817'}],fn:(f,t)=>({p:[
+    ...(has(f.ag)?[`Ciente da decisão proferida nos autos do agravo de instrumento n. ${v(f.ag)}${idq(f.id)}, que deu parcial provimento ao recurso para determinar a expedição de ordem de indisponibilidade de bens via Central Nacional de Indisponibilidade de Bens (CNIB).`]:[]),
+    `${has(f.ag)?'Em consonância com a decisão, ':''}**DEFIRO** o pedido de indisponibilidade de bens imóveis ${t.dvDe}, por meio da Central Nacional de Indisponibilidade de Bens (CNIB), e **DETERMINO** a indisponibilidade de todos os bens imóveis de sua propriedade.`,
+    'Para tanto, procedo à inclusão de indisponibilidade genérica de bens na CNIB, para restrição dos bens imóveis que o devedor eventualmente possua em seu nome, conforme detalhado no anexo.',
+    'Esclareço que a indisponibilidade genérica não se presta como mecanismo de pesquisa patrimonial, tampouco indica qual bem específico foi alcançado pela ordem judicial. Trata-se, em verdade, de instrumento destinado exclusivamente à averbação da indisponibilidade em âmbito nacional, vinculada ao CPF ou CNPJ do devedor, de modo a impedir qualquer ato de disposição ou transferência de imóveis em seu nome até que sobrevenha a baixa da restrição.',
+    'Por oportuno, registro que a indisponibilidade já compreende o pedido de pesquisa na “ONR Penhora Online”.'],
+    cr:['exponha os termos de prosseguimento da execução'],pz10:1,det:1})},
   {k:'cad',l:'Cadastrada antes, sem bens atingidos',tone:'neg',own:1,fs:[F.id],fn:(f,t)=>({p:[`A ordem de indisponibilidade de bens ${t.dvDe} foi cadastrada na CNIB${idq(f.id)}, sem comunicação, até o momento, de bens atingidos.`],frust:1})},
   {k:'pos',l:'Atingiu bem',tone:'pos',own:1,fs:[{k:'ach',l:'Bem atingido',ph:'imóvel da matrícula 12.345',wide:1},F.id],fn:(f,t)=>({p:[`A ordem de indisponibilidade cadastrada na CNIB atingiu ${v(f.ach,'bem atingido')}${idq(f.id)}.`],cr:['requeira a penhora do bem atingido, com certidão atualizada da matrícula (art. 845, § 1º, do CPC)']})},
   {k:'canc',l:'Cancelar indisponibilidade',tone:'neg',own:1,fs:[{k:'mc',l:'Motivo',type:'sel',opts:[['pag','Pagamento'],['pen','Penhora suficiente'],['ext','Extinção']],def:'pag'}],fn:(f,t)=>({p:[`**DETERMINO** o cancelamento da ordem de indisponibilidade cadastrada na CNIB em nome ${t.dvDe}, ${{pag:'em razão do pagamento do débito',pen:'porque a execução está garantida por penhora suficiente',ext:'em razão da extinção da execução'}[f.mc]}.`],det:1})}]},
@@ -254,15 +260,41 @@ const MEIOS=[['carta','Carta com AR'],['cm','Carta com AR; frustrada, mandado'],
 const SERVE={carta:['CARTA'],cm:['CARTA','MANDADO'],mandado:['MANDADO'],prec:['CARTA PRECATÓRIA']};
 const meioTxt=t=>{const a=S.end.ato;return{carta:`carta de ${a} ${t.dvDe}, com aviso de recebimento`,cm:`carta de ${a} ${t.dvDe}, com aviso de recebimento, e, se frustrada, mandado`,mandado:`mandado de ${a} ${t.dvDe}`,prec:`carta precatória para ${a} ${t.dvDe}`}[S.end.meio]||''};
 const EDITAL=t=>`Frustradas as tentativas de localização ${t.dvDe}, inclusive com requisição de informações sobre seu endereço aos cadastros de órgãos públicos (art. 256, § 3º, do CPC), considero-a em local ignorado. **DEFIRO** a ${S.end.ato} por edital (art. 256, II, do CPC), com prazo de ${PZ(S.end.edPrazo)} (art. 257, III, do CPC), publicado na rede mundial de computadores, no sítio do Tribunal e na plataforma de editais do Conselho Nacional de Justiça (art. 257, II, do CPC).${S.end.ato==='citação'?' Decorrido o prazo sem resposta, **NOMEIO** a Defensoria Pública como curadora especial (art. 72, II, do CPC).':''}`;
-const SUSP=()=>`Não foram localizados bens penhoráveis. **SUSPENDO** a execução pelo prazo de **1 (um) ano**, durante o qual se suspende a prescrição (art. 921, III e § 1º, do CPC). Decorrido esse prazo sem que sejam localizados bens penhoráveis, os autos serão arquivados (art. 921, § 2º, do CPC), observando-se, quanto à prescrição intercorrente, o art. 921, §§ 4º e 4º-A, do CPC. Encontrados bens penhoráveis a qualquer tempo, os autos serão desarquivados para prosseguimento (art. 921, § 3º, do CPC).`;
+const PRESC={'5':'5 (cinco) anos, nos termos do art. 206, § 5º, I, do Código Civil','3':'3 (três) anos, nos termos do art. 206, § 3º, VIII, do Código Civil','10':'10 (dez) anos, nos termos do art. 205 do Código Civil'};
+const SUSP=t=>[`Considerando as diversas tentativas infrutíferas de localizar bens ${t.dvDe} passíveis de constrição, **DETERMINO** a suspensão da execução por **1 (um) ano**, nos termos do art. 921, III e § 1º, do CPC, período durante o qual ficará suspensa a prescrição.`,
+  'Ressalto que, embora determinada a suspensão, o processo aguardará no arquivo.',
+  'Em observância ao dever de cooperação processual, consigno que não serão apreciados pedidos de desarquivamento para a realização de diligências em sistemas judiciais que não venham instruídos com a comprovação do recolhimento das custas correspondentes, previstas nos arts. 17 a 19 da Lei estadual n. 3.896/2016. A providência, portanto, condiciona-se à prévia e pronta comprovação do pagamento, ressalvadas as hipóteses de gratuidade da justiça.',
+  'Decorrido o prazo de 1 (um) ano sem que sejam localizados bens penhoráveis, o feito será remetido ao arquivo, independentemente de nova intimação, passando ao *status* de arquivado.',
+  `Os autos poderão ser desarquivados para o prosseguimento da execução se forem encontrados bens penhoráveis ${t.dvDe}, conforme art. 921, § 3º, do CPC.`,
+  'O termo inicial da prescrição intercorrente será a ciência da primeira tentativa infrutífera de localização do devedor ou de bens penhoráveis, e a prescrição será suspensa, por uma única vez, pelo prazo máximo de 1 (um) ano indicado acima (art. 921, § 4º, do CPC). Esse prazo poderá ser interrompido nas hipóteses previstas no § 4º-A do art. 921 do CPC.',
+  ...(PRESC[S.presc]?[`Prazo prescricional: ${PRESC[S.presc]}.`]:[])];
+const COOP=t=>['Saliento, por oportuno, que o CPC/2015, em sua essência, deu ênfase aos princípios e garantias fundamentais do processo que já existiam, reafirmando e especificando vetores constitucionais. É nesse contexto que se insere a consagração do dever de cooperação. O art. 6º do CPC, além de formular diversas regras que são claras expressões desse dever, explicita o princípio da cooperação: “*Todos os sujeitos do processo devem cooperar entre si para que se obtenha, em tempo razoável, decisão de mérito justa e efetiva*”.',
+  'Portanto, cabe às partes, em cumprimento ao princípio da razoável duração do processo, promover os atos de diligência que lhes competem, trazendo aos autos as informações necessárias para que o processo alcance seu desfecho.'];
+const REGIS='Cumpre esclarecer, também, que a mesma finalidade se aplica à penhora online e ao ofício online, todos operados pela ARISP, cujas informações e dados deverão ser obtidos pelas partes interessadas diretamente no site www.registradores.org.br e informados ao magistrado, que, para facilitar o trâmite e dar celeridade ao registro das medidas constritivas, utilizar-se-á dos respectivos sistemas para informar a ordem aos cartórios de registro de imóveis, os quais, dentro de suas atribuições e resguardados todos os procedimentos legais, efetuarão a averbação ou anotação na matrícula do imóvel.';
+const IND=[
+  ['censec','CENSEC',t=>['**INDEFIRO** o pedido de pesquisa na Central Notarial de Serviços Eletrônicos Compartilhados (CENSEC), pois a diligência poderá ser realizada pela própria parte, mediante cadastro no sítio eletrônico https://censec.org.br/.']],
+  ['cnib','CNIB/ARISP/SREI',t=>['Os sistemas CNIB/ARISP/SREI se destinam ao cumprimento de ordens judiciais, não se justificando que a pesquisa de imóveis seja realizada por esse meio, haja vista que a parte reúne plenas condições de fazê-la diretamente.',REGIS,
+    'Até porque o sistema ARISP, operador da Central Nacional de Indisponibilidade de Bens (CNIB/indisponibilidade.org) e da penhora on-line, oportuniza às partes a pesquisa de bens imóveis, mediante o pagamento de custas, devendo o Judiciário diligenciar nesse sentido apenas nos casos em que as partes sejam beneficiárias da gratuidade processual, nos termos do art. 1.130, § 2º, do Provimento n. 0011/2016-CG.',
+    `Outrossim, o pedido de indisponibilidade de bens deve observar os casos em que há expressa previsão legal da medida (lei de improbidade administrativa, cautelar fiscal, planos de saúde, recuperação judicial etc.), como meio de viabilizar e agilizar a execução da ordem, e não ser utilizado de forma genérica, com base no art. 139, IV, e no art. 297 do CPC (poder geral de cautela do juiz), não se mostrando razoável o bloqueio indiscriminado de bens ${t.dvDe}.`,
+    'Portanto, **INDEFIRO** o pedido de pesquisa junto à CNIB/ARISP/SREI.']],
+  ['serp','SERPJUD',t=>[`O SERPJUD se destina primordialmente ao cumprimento de ordens judiciais, não se justificando que haja pesquisas públicas aleatórias por esse meio. ${t.Cr} reúne plenas condições de realizar tais diligências diretamente, buscando informações que subsidiem a execução.`,
+    'Com efeito, não compete ao Poder Judiciário realizar tarefas que são de responsabilidade precípua das partes, como localizar e indicar bens passíveis de penhora. Embora exista o dever de colaboração entre as partes e o juízo, nos termos do art. 6º do Código de Processo Civil, não é razoável exigir que o magistrado identifique os bens do devedor ou colete informações básicas sobre ele sem prévia diligência da parte interessada.',
+    `Nesse sentido, ${t.cr} deve diligenciar ativamente na busca por bens do devedor que possam ser penhorados, apresentando as provas necessárias da existência e da titularidade desses bens.`,
+    'Em que pese o SERPJUD seja módulo de acesso exclusivo do Poder Judiciário e dos órgãos da Administração Pública no Sistema Eletrônico dos Registros Públicos (Serp), instituído pela Lei federal n. 14.382/2022, que constitui plataforma única de acesso aos serviços dos Registros Públicos brasileiros (Registro Civil, Registro de Imóveis e Registro de Títulos e Documentos e Civil de Pessoas Jurídicas), esse sistema possui finalidade subsidiária e deve ser utilizado de forma excepcional e fundamentada, conforme diretrizes do CNJ, especialmente quando esgotadas outras ferramentas de localização de bens disponíveis ao juízo.',
+    `Por seu turno, a consulta de bens imóveis em nome ${t.dvDe} poderá ser realizada pela parte ou por seu advogado, via SREI, bem como por diligências nos ofícios de registro de imóveis da comarca.`,
+    ...(S.ind.cnib?[]:['As informações junto ao SREI deverão ser obtidas pelas partes interessadas diretamente no site www.registradores.org.br e informadas ao magistrado, que, para facilitar o trâmite e dar celeridade ao registro das medidas constritivas, utilizar-se-á dos respectivos sistemas para informar a ordem aos cartórios de registro de imóveis, os quais, dentro de suas atribuições e resguardados todos os procedimentos legais, efetuarão a averbação ou anotação na matrícula do imóvel.']),
+    'Pelo exposto, **INDEFIRO** o pedido de pesquisa via SERPJUD.'+(S.ind.pnb?' Por via de consequência, **INDEFIRO** o pedido de pesquisa pelo PNB (Pesquisa Nacional de Bens), diretamente vinculado ao uso do sistema Serp.':'')]],
+  ['prevpj','PREVJUD contra pessoa jurídica',t=>[`**INDEFIRO** o pedido de busca patrimonial por meio do PREVJUD, tendo em vista que essa diligência só alcança resultado em relação a pessoas físicas, e ${t.dv} é pessoa jurídica.`]],
+  ['susep','Ofício à SUSEP/CNseg/Previc',t=>[`**INDEFIRO** o pedido de expedição de ofício à SUSEP, à CNseg e à Previc, porquanto ${t.cr} não demonstrou recusa dessas entidades em atender a pedido por ela formulado.`]]
+];
 const CONC={
   parte:(t,quem)=>[`**DEFIRO** o pedido de ofício às concessionárias de serviço público. Em atenção ao princípio da cooperação, **AUTORIZO** ${t.cr} a providenciar a expedição de ofícios às concessionárias de serviço público e de telefonia, solicitando informação sobre eventual registro de endereço ${t.dvDe} (${quem}).`,`O ofício poderá ser instruído com cópia ${S._ato==='DECISÃO'?'desta decisão':'deste despacho'}, válida como autorização. As respostas deverão ser encaminhadas para o e-mail do advogado, que terá o dever de juntá-las aos autos.`,`${t.Cr} deverá comprovar, em ${PZ(15)}, o atendimento ${S._ato==='DECISÃO'?'a esta decisão':'a este despacho'}, com a juntada do expediente e de seu protocolo. Em caso de inércia, tornem os autos conclusos para análise de suspensão ou arquivamento.`],
   cpe:(t,quem)=>[`Mediante o recolhimento das custas da pesquisa, a ser comprovado no prazo de ${PZ(5)}, **OFICIE-SE** às empresas indicadas ${t.crPor}${has(S.end.idEmp)?' no ID '+v(S.end.idEmp):''} para que, no prazo de ${PZ(10)}, informem se existem, em seus bancos de dados, endereços vinculados a ${quem}.`,`Com as respostas, **INTIME-SE** ${t.cr} para, no prazo de ${PZ(10)}, ${EXEC()?'expor os termos de prosseguimento da execução, sob pena de suspensão, conforme art. 921 do CPC':'requerer o que entender de direito'}.`]
 };
 
-const blank=()=>({ato:'auto',fase:'cumprimento',idPet:'',rito:'gab',titulos:false,fecho:false,juiz:'',prazo:'auto',comin:'suspensao',direito:true,friso:true,suspender:false,extra:'',end:{ato:'citação',meio:'carta',prox:'indicar',edPrazo:'20',conc:'nao',concNome:'',idEmp:''},pat:{},en:{},tab:'pat',open:{},ex:false});
+const blank=()=>({ato:'auto',fase:'cumprimento',idPet:'',rito:'gab',titulos:false,fecho:false,juiz:'',prazo:'auto',comin:'suspensao',direito:true,friso:true,suspender:false,extra:'',intro:false,presc:'5',ind:{pos:'depois',censec:false,cnib:false,serp:false,pnb:false,prevpj:false,susep:false,coop:true,outro:''},end:{ato:'citação',meio:'carta',prox:'indicar',edPrazo:'20',conc:'nao',concNome:'',idEmp:''},pat:{},en:{},tab:'pat',open:{},ex:false});
 let S=blank(),UNDO=null,LAST=null;
-const norm=()=>{const b=blank();for(const k in b)if(S[k]===undefined)S[k]=b[k];S.end={...b.end,...S.end};PATK.forEach(k=>{S.pat[k]={r:'',f:{},def:true,...(S.pat[k]||{})}});ENDK.forEach(k=>{S.en[k]={r:'',f:{},def:true,...(S.en[k]||{})}})};
+const norm=()=>{const b=blank();for(const k in b)if(S[k]===undefined)S[k]=b[k];S.end={...b.end,...S.end};S.ind={...b.ind,...S.ind};PATK.forEach(k=>{S.pat[k]={r:'',f:{},def:true,...(S.pat[k]||{})}});ENDK.forEach(k=>{S.en[k]={r:'',f:{},def:true,...(S.en[k]||{})}})};
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 
 function build(){
@@ -274,6 +306,13 @@ function build(){
     const f=withDef(r.fs,st.f);f.def=!r.own&&st.def!==false;const o=r.fn(f,t)||{};
     if(f.def){const d=sys.dp(t,f);if(d)pp.push(d)}
     (o.p||[]).forEach(x=>pp.push(x));take(o,k)});
+  const ip=[],indSel=IND.filter(([k])=>S.ind[k]);
+  indSel.forEach(([k,n,fn])=>fn(t).forEach(x=>ip.push(x)));
+  if(has(S.ind.outro))ip.push('**INDEFIRO** '+v(S.ind.outro).replace(/^indefiro\s+/i,'')+(/[.!?]$/.test(S.ind.outro.trim())?'':'.'));
+  if(S.ind.susep&&S.ind.coop)COOP(t).forEach(x=>ip.push(x));
+  if(ip.length){fl.det=1;fl.frust++;if(S.ind.pos==='antes')pp.unshift(...ip);else pp.push(...ip)}
+  if(S.intro&&EXEC()){const req=[...PATK.filter(k=>S.pat[k].r).map(k=>k==='outro'?v(S.pat[k].f.nome,'sistema'):PAT[k].n),...indSel.map(([k,n])=>n==='PREVJUD contra pessoa jurídica'?'PREVJUD':n==='Ofício à SUSEP/CNseg/Previc'?'SUSEP/CNseg/Previc':n),...(S.ind.pnb&&S.ind.serp?['PNB']:[])].filter((x,i,a)=>a.indexOf(x)===i);
+    if(req.length)pp.unshift(`${t.Cr} requer a realização de pesquisa ${req.length>1?'nos sistemas':'no sistema'} ${lista(req)}${has(S.idPet)?' (ID '+v(S.idPet)+')':''}.`)}
   // endereço
   const ep=[],it=ENDK.filter(k=>S.en[k].r).map(k=>({k,st:S.en[k]}));
   const en=x=>x.k==='outro'?v(x.st.f.nome,'sistema'):ENDS[x.k];
@@ -300,12 +339,12 @@ function build(){
   // providências
   const fp=[],items=[...cr],ato=S._ato;
   if(fl.sig)fp.push(`As informações anexas ${ato==='DECISÃO'?'a esta decisão':'a este despacho'} encontram-se sob sigilo, com acesso permitido somente às partes. **PROCEDA** a CPE à liberação do acesso apenas às partes do processo.`);
-  if(exec&&S.suspender){fp.push(SUSP());}
-  else if(exec&&fl.frust&&!items.some(x=>/bens/.test(x)))items.push('dê andamento ao feito, indicando bens passíveis de penhora');
+  if(exec&&S.suspender){SUSP(t).forEach(x=>fp.push(x));fl.det=1}
+  else if(exec&&fl.frust&&!items.some(x=>/bens|prosseguimento|andamento/.test(x)))items.push('dê andamento ao feito, indicando bens passíveis de penhora');
   const pz=S.prazo==='auto'?(fl.pz.length&&fl.pz.every(Boolean)?10:15):+S.prazo;
   const comin=S.comin==='suspensao'&&exec&&!S.suspender?', sob pena de suspensão, nos termos do art. 921, III, do CPC':'';
   let credOk=false;
-  if(items.length){credOk=true;fp.push(`${fl.sig?'Após a liberação do acesso, fica':'Sendo assim, fica'} ${t.cred} intimada para que, no prazo de ${PZ(pz)}, ${junta(items)}${S.direito?', bem como requerendo o que entender de direito':''}${comin}.`)}
+  if(items.length){credOk=true;const ger=/ndo\b/.test(items[items.length-1]);const it2=S.direito&&!ger?[...items,'requeira o que entender de direito']:items;fp.push(`${fl.sig?'Após a liberação do acesso, fica':'Sendo assim, fica'} ${t.cred} intimada para que, no prazo de ${PZ(pz)}, ${junta(it2)}${S.direito&&ger?', bem como requerendo o que entender de direito':''}${comin}.`)}
   if(!credOk)tails.forEach(x=>fp.push(x));
   if(exec&&S.friso&&!S.suspender&&(fl.frust||fl.friso))fp.push(`Friso, desde já, que, se houver interesse ${t.crDe} em novas pesquisas nos sistemas informatizados à disposição do juízo, deverá apresentar, no prazo de ${PZ(5)}, o comprovante de pagamento da taxa referente a cada diligência requerida, nos termos dos ${LEI}.`);
   if(has(S.extra))String(S.extra).split(/\n+/).filter(has).forEach(x=>fp.push(esc(x.trim()).replace(/\[/g,'&#91;')));
@@ -321,7 +360,7 @@ function build(){
     if(fl.endLine)doc.push({c:'f',m:'Endereço da parte executada: {{polo_passivo.partes_com_endereco}}'});
     if(S.fecho){doc.push({c:'f',m:'Porto Velho/RO, data da assinatura eletrônica.'});if(has(S.juiz))doc.push({c:'sig s1',m:v(S.juiz)});doc.push({c:has(S.juiz)?'sig':'sig s1',m:'Juiz de Direito'})}}
   const pend=doc.reduce((n,d)=>n+(d.m.match(/\[\[PENDENTE/g)||[]).length,0);
-  return{doc,pend,ato,empty,pz,nPat:PATK.filter(k=>S.pat[k].r).length,nEnd:ENDK.filter(k=>S.en[k].r).length+(S.end.conc!=='nao'?1:0)};
+  return{doc,pend,ato,empty,pz,nPat:PATK.filter(k=>S.pat[k].r).length+IND.filter(([k])=>S.ind[k]).length+(has(S.ind.outro)?1:0),nEnd:ENDK.filter(k=>S.en[k].r).length+(S.end.conc!=='nao'?1:0)};
 }
 
 function fh(path,s,val){
@@ -338,6 +377,7 @@ function renderProc(){
   ${fh('fase',{l:'Fase',type:'sel',opts:[['cumprimento','Cumprimento de sentença'],['execucao','Execução de título extrajudicial'],['conhecimento','Conhecimento (autor e réu)']]},S.fase)}
   ${fh('ato',{l:'Tipo do ato',type:'sel',opts:[['auto','Automático'],['DECISÃO','Decisão'],['DESPACHO','Despacho']]},S.ato)}
   ${fh('idPet',{l:'ID do pedido (opcional)',ph:'183104455'},S.idPet)}
+  ${EXEC()?fh('intro',{l:'Abrir com o resumo do pedido (“A parte exequente requer…”)',type:'chk',wide:1},S.intro):''}
   </div>`;
 }
 function renderTabs(b){
@@ -383,7 +423,8 @@ function fimTab(){
   ${ex?fh('comin',{l:'Consequência da inércia',type:'sel',opts:[['suspensao','Suspensão (art. 921, III)'],['nenhuma','Não mencionar']]},S.comin):''}
   ${fh('direito',{l:'“bem como requerendo o que entender de direito”',type:'chk',wide:1},S.direito)}
   ${ex?fh('friso',{l:'Lembrete das custas para novas pesquisas (“Friso…”)',type:'chk',wide:1},S.friso):''}
-  ${ex?fh('suspender',{l:'Suspender a execução desde já por 1 ano (art. 921, III e § 1º)',type:'chk',wide:1},S.suspender):''}
+  ${ex?fh('suspender',{l:'Suspender a execução por 1 ano (modelo do art. 921)',type:'chk',wide:1},S.suspender):''}
+  ${ex&&S.suspender?fh('presc',{l:'Prazo prescricional',type:'sel',opts:[['5','5 anos (CC, art. 206, § 5º, I)'],['3','3 anos (CC, art. 206, § 3º, VIII)'],['10','10 anos (CC, art. 205)'],['','Não informar']]},S.presc):''}
   </div></section>
   <section class="panel"><p class="ptit">SISBAJUD positivo</p><div class="flds">
   ${fh('rito',{l:'Rito',type:'sel',opts:[['gab','Modelo do gabinete: transfere, converte e intima (15 dias)'],['854','Art. 854: intima em 5 dias antes de converter']]},S.rito)}
@@ -395,11 +436,21 @@ function fimTab(){
   ${fh('extra',{l:'Parágrafo livre, antes do fecho (aceita **negrito**)',type:'ta',ph:'Ex.: Indefiro, por ora, a penhora de salário, porque...'},S.extra)}
   </div></section>`;
 }
+function indPanel(){
+  const i=S.ind;
+  return `<section class="panel"><p class="ptit">Pedidos indeferidos</p><div class="flds">
+  ${IND.map(([k,n])=>fh('ind.'+k,{l:n,type:'chk'},i[k])).join('')}
+  ${i.serp?fh('ind.pnb',{l:'Também o PNB (Pesquisa Nacional de Bens)',type:'chk'},i.pnb):''}
+  ${i.susep?fh('ind.coop',{l:'Com os parágrafos sobre o dever de cooperação',type:'chk',wide:1},i.coop):''}
+  ${fh('ind.outro',{l:'Outro indeferimento (texto livre)',ph:'o pedido de ofício ao Detran, porque...',wide:1},i.outro)}
+  ${fh('ind.pos',{l:'Posição na minuta',type:'sel',opts:[['depois','Depois das pesquisas deferidas'],['antes','Antes das pesquisas deferidas']]},i.pos)}
+  </div></section>`;
+}
 function renderTab(){
   const tb=$('#tabbody');
   if(S.tab==='end')tb.innerHTML=endTab();
   else if(S.tab==='fim')tb.innerHTML=fimTab();
-  else tb.innerHTML=PATK.map(card).join('')+'<p class="hint">Abra o sistema e marque o resultado. Com “Deferida nesta decisão”, o parágrafo abre com o “DEFIRO” do modelo; desmarque quando a ordem foi deferida antes.</p>';
+  else tb.innerHTML=PATK.map(card).join('')+indPanel()+'<p class="hint">Abra o sistema e marque o resultado. Com “Deferida nesta decisão”, o parágrafo abre com o “DEFIRO” do modelo; desmarque quando a ordem foi deferida antes.</p>';
 }
 function renderPreview(){
   const b=build();LAST=b;
@@ -417,6 +468,10 @@ const PRE=[
   {l:'Tudo negativo',s:{pat:{sisbajud:{r:'negativo'},renajud:{r:'neg'},infojud:{r:'omisso'}}}},
   {l:'Teimosinha',s:{pat:{sisbajud:{r:'teim'}}}},
   {l:'Arresto executivo',s:{fase:'execucao',pat:{sisbajud:{r:'arresto'}}}},
+  {l:'Indeferimentos e INFOJUD omisso',s:{fase:'execucao',intro:true,ind:{censec:true,cnib:true},pat:{infojud:{r:'omisso'},prevjud:{r:'real'}}}},
+  {l:'Ínfimo, SNIPER e indeferimentos',s:{fase:'execucao',ind:{prevpj:true,susep:true,cnib:true},pat:{sisbajud:{r:'infimo'},sniper:{r:'real'},infojud:{r:'real'}}}},
+  {l:'CNIB após agravo, indefere SERPJUD',s:{fase:'execucao',ind:{serp:true,pnb:true},pat:{cnib:{r:'inc',f:{ag:'0806095-19.2026.8.22.0000',id:'139704817'}}}}},
+  {l:'Suspensão (art. 921)',s:{fase:'execucao',suspender:true}},
   {l:'Busca de endereço',s:{fase:'conhecimento',tab:'end',en:{sisbajud:{r:'prot'},renajud:{r:'prot'},infojud:{r:'prot'},siel:{r:'prot'}}}},
   {l:'Endereço negativo, edital',s:{fase:'conhecimento',tab:'end',end:{prox:'edital'},en:{sisbajud:{r:'ja'},renajud:{r:'neg'},infojud:{r:'ja'},siel:{r:'neg'}}}},
   {l:'Concessionárias',s:{fase:'conhecimento',tab:'end',end:{conc:'parte'}}},
@@ -424,7 +479,7 @@ const PRE=[
 ];
 function loadPreset(i){
   UNDO=JSON.stringify(S);const p=PRE[i].s,juiz=S.juiz;
-  S={...blank(),...p,juiz,pat:{},en:{},end:{...blank().end,...(p.end||{})}};
+  S={...blank(),...p,juiz,pat:{},en:{},end:{...blank().end,...(p.end||{})},ind:{...blank().ind,...(p.ind||{})}};
   for(const k in p.pat||{})S.pat[k]={r:'',f:{},def:true,...p.pat[k]};
   for(const k in p.en||{})S.en[k]={r:'',f:{},def:true,...p.en[k]};
   norm();
