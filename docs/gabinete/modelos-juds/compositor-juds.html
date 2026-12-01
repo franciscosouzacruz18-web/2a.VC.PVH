@@ -154,6 +154,7 @@ const RET_JUD='retornem os autos conclusos na pasta “Decisão JUD’S”';
 const RET_URG='retornem os autos conclusos na pasta “Decisão Urgente”';
 const DOCS='manifeste-se sobre os documentos juntados';
 const BENS='dê andamento ao feito, indicando bens passíveis de penhora';
+const CALC='apresente cálculo atualizado do débito';
 const INTER=pl=>`manifeste se tem interesse ${pl?'nos veículos localizados':'no veículo localizado'} e, em caso positivo, informe o endereço atual do bem, para expedição do mandado de penhora e avaliação, com o recolhimento antecipado das custas da diligência, salvo se beneficiária da gratuidade da justiça`;
 
 const MOT={
@@ -221,7 +222,7 @@ const PAT={
   {k:'sembens',l:'Declarações sem bens',tone:'neg',fs:[F.id],fn:(f,t)=>({p:[`Realizada a consulta no INFOJUD, as declarações obtidas não indicam bens ou direitos penhoráveis, ${anexo(f)}.`],sig:1,frust:1,det:1})},
   IMP('INFOJUD')]},
  prevjud:{n:'PREVJUD',d:'Vínculos e benefícios (CNIS)',obj:()=>'a pesquisa de vínculos empregatícios e benefícios pelo PREVJUD',res:[
-  {k:'real',l:'Realizada',tone:'pos',fs:[{k:'res',l:'Resultado (opcional)',type:'sel',opts:[['','Não descrever'],['vinc','Vínculo ativo'],['benef','Recebe benefício'],['nada','Nada consta']],def:''},{k:'emp',l:'Empregador ou benefício (opcional)',ph:'Empresa X Ltda.',when:f=>f.res==='vinc'||f.res==='benef'}],fn:(f,t)=>({p:[`Realizada a consulta ao Cadastro Nacional de Informações Sociais (CNIS/INSS) pelo PREVJUD, para obter dados sobre vínculo empregatício, paradeiro e eventual benefício ou renda ${t.dvDe}, o resultado segue anexo.`+({vinc:` A consulta indicou vínculo de emprego ativo${has(f.emp)?' com '+v(f.emp):''}.`,benef:` A consulta indicou o recebimento de benefício${has(f.emp)?' ('+v(f.emp)+')':''}.`,nada:' A consulta não indicou vínculo ativo nem benefício.'}[f.res]||'')],cr:[DOCS,'apresente cálculo atualizado do débito'],sig:1,frust:f.res==='nada'?1:0})},
+  {k:'real',l:'Realizada',tone:'pos',fs:[{k:'res',l:'Resultado (opcional)',type:'sel',opts:[['','Não descrever'],['vinc','Vínculo ativo'],['benef','Recebe benefício'],['nada','Nada consta']],def:''},{k:'emp',l:'Empregador ou benefício (opcional)',ph:'Empresa X Ltda.',when:f=>f.res==='vinc'||f.res==='benef'}],fn:(f,t)=>({p:[`Realizada a consulta ao Cadastro Nacional de Informações Sociais (CNIS/INSS) pelo PREVJUD, para obter dados sobre vínculo empregatício, paradeiro e eventual benefício ou renda ${t.dvDe}, o resultado segue anexo.`+({vinc:` A consulta indicou vínculo de emprego ativo${has(f.emp)?' com '+v(f.emp):''}.`,benef:` A consulta indicou o recebimento de benefício${has(f.emp)?' ('+v(f.emp)+')':''}.`,nada:' A consulta não indicou vínculo ativo nem benefício.'}[f.res]||'')],cr:[DOCS,CALC],sig:1,frust:f.res==='nada'?1:0})},
   IMP('PREVJUD')]},
  sniper:{n:'SNIPER',d:'Investigação patrimonial (CNJ)',obj:()=>'a pesquisa patrimonial pelo SNIPER',res:[
   {k:'real',l:'Realizada, espelhos anexos',tone:'pos',fs:[{k:'ach',l:'O que o relatório indicou (opcional)',type:'ta',ph:'participação societária na empresa X'}],fn:(f,t)=>({p:[`Realizada a pesquisa de relações patrimoniais no SNIPER, a partir do CPF/CNPJ ${t.dvDe}, os espelhos seguem anexos.${has(f.ach)?' O relatório indicou '+v(f.ach)+'.':''}`],cr:has(f.ach)?['indique, de forma específica, os bens que pretende penhorar entre os apontados no relatório']:[DOCS],sig:1,frust:has(f.ach)?0:1})},
@@ -299,7 +300,7 @@ const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 function build(){
   const t=TERMS(),exec=EXEC(),fl={det:0,serve:new Set(),frust:0,sig:0,endLine:0,crPre:''},cr=[];
   const addCr=a=>(a||[]).forEach(x=>{if(x&&!cr.includes(x))cr.push(x)});
-  const take=o=>{if(o.sig)fl.sig=1;if(o.frust)fl.frust++;if(o.det)fl.det=1;if(o.endLine)fl.endLine=1;if(o.crPre)fl.crPre=o.crPre;(o.serve||[]).forEach(x=>fl.serve.add(x));addCr(o.cr)};
+  const take=o=>{if(o.sig)fl.sig=1;if(o.frust){fl.frust++;fl.neg=1}if(o.det)fl.det=1;if(o.endLine)fl.endLine=1;if(o.crPre)fl.crPre=o.crPre;(o.serve||[]).forEach(x=>fl.serve.add(x));addCr(o.cr)};
   // patrimonial
   const objs=[],res=[],own=[];let sniperDef=false;
   PATK.forEach(k=>{const st=S.pat[k],sys=PAT[k],r=sys.res.find(x=>x.k===st.r);if(!r)return;
@@ -345,6 +346,7 @@ function build(){
   if(fl.sig)fp.push(`As informações anexas ${ato==='DECISÃO'?'a esta decisão':'a este despacho'} encontram-se sob sigilo, com acesso permitido somente às partes. **PROCEDA** a CPE à liberação do acesso apenas às partes do processo.`);
   if(exec&&S.suspender)fp.push(...SUSP(t));
   else if(exec&&fl.frust&&!items.some(x=>/bens|andamento/.test(x)))items.push(BENS);
+  if(exec&&!S.suspender&&fl.neg&&!items.some(x=>/cálculo/.test(x))){const i=items.findIndex(x=>/andamento|bens/.test(x));if(i<0)items.push(CALC);else items.splice(i,0,CALC)}
   const pz=+S.prazo||P_CRED;
   if(items.length){
     if(items.includes(DOCS)&&items.length>1){items.splice(items.indexOf(DOCS),1);items.unshift(DOCS)}
