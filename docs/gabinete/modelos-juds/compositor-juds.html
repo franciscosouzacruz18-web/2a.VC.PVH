@@ -1,0 +1,463 @@
+<title>Compositor de JUDs</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,700;1,8..60,400;1,8..60,700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work tool for a judge's chambers, used many times a day
+   IDEA a clerk's composing desk: the choices on the left, the paper of the act on the right
+   PICTURE the live minuta sheet, rebuilt on every click, ready to paste into PJe
+   COLOUR white ground, ink #101418, a dark ink slab for the desk, warm yellow #ffd84a for chosen options and pending marks
+   TYPE Manrope 800 + Manrope for the controls; Source Serif 4 on the sheet
+   LAYOUT laptop: controls left, sticky sheet right on the slab; phone: controls, then the sheet, with a sticky copy bar */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e1216);--ink:light-dark(#101418,#e8ebee);--mut:light-dark(#59626d,#9ba5b0);--line:light-dark(#dde1e6,#2a323b);--panel:light-dark(#f4f5f7,#151a20);--acc:#ffd84a;--acci:#101418;--slab:light-dark(#101418,#06080b);--pos:light-dark(#1d8048,#52c487);--neg:light-dark(#c0420f,#f08b5e);--mid:light-dark(#8a6c00,#e2c246);--ord:light-dark(#2147c9,#8aa6ff)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Manrope,system-ui,sans-serif;overflow-x:clip}
+.top{padding:28px max(5vw,16px,env(safe-area-inset-right,0px)) 20px max(5vw,16px,env(safe-area-inset-left,0px));display:grid;gap:16px;border-bottom:1px solid var(--line)}
+h1{font-size:clamp(32px,4vw,46px);line-height:1.05;letter-spacing:-.02em;margin:0 0 8px;font-weight:800}
+.top p{margin:0;color:var(--mut);max-width:60ch}
+.lab{font-size:13px;color:var(--mut);margin:0 0 6px;font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{font:inherit;font-size:14px;line-height:1.2;padding:9px 12px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:7px;min-height:40px;text-align:left}
+.chip:hover{border-color:var(--mut)}
+.chip.on{background:var(--acc);color:var(--acci);border-color:#c9a400;font-weight:700}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--ord);outline-offset:2px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--mut);flex:none}
+.dot.pos{background:var(--pos)}
+.dot.neg{background:var(--neg)}
+.dot.mid{background:var(--mid)}
+.app{display:grid;grid-template-columns:minmax(0,1fr)}
+.ctl{padding:20px max(5vw,16px,env(safe-area-inset-right,0px)) 40px max(5vw,16px,env(safe-area-inset-left,0px))}
+.out{background:var(--slab);color:#e8ebee;padding:20px max(5vw,16px,env(safe-area-inset-right,0px)) 96px max(5vw,16px,env(safe-area-inset-left,0px))}
+@media(min-width:980px){.top{grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);align-items:end;column-gap:40px}.app{grid-template-columns:minmax(0,1fr) minmax(0,1.05fr)}.ctl{padding-right:28px}.out{position:sticky;top:0;height:100vh;overflow:auto;padding:20px max(3vw,20px,env(safe-area-inset-right,0px)) 32px 28px}.mbar{display:none!important}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:16px}
+.ptit{font-weight:700;font-size:15px;margin:0}
+.flds{display:grid;grid-template-columns:repeat(auto-fit,minmax(11em,1fr));gap:10px 12px;margin-top:12px}
+.fl{display:grid;gap:4px;font-size:13px;color:var(--mut);align-content:start}
+.fl.wide{grid-column:1/-1}
+input[type=text],input[type=number],select,textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;width:100%;min-height:42px}
+textarea{resize:vertical;line-height:1.4}
+.ck{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--ink);cursor:pointer;min-height:40px}
+.ck input{width:18px;height:18px;accent-color:#c9a400;flex:none;margin:0}
+.ck.tog{font-weight:700}
+.tabs{display:flex;gap:2px;border-bottom:1px solid var(--line);margin:4px 0 16px;position:sticky;top:0;background:var(--bg);z-index:2;overflow-x:auto}
+.tab{font:inherit;font-weight:700;font-size:15px;padding:12px 12px;border:0;background:none;color:var(--mut);border-bottom:3px solid transparent;cursor:pointer;white-space:nowrap}
+.tab.on{color:var(--ink);border-bottom-color:var(--acc)}
+.tab em{font-style:normal;font-size:12px;background:var(--acc);color:var(--acci);border-radius:99px;padding:1px 7px;margin-left:6px}
+.card{border:1px solid var(--line);border-radius:12px;margin-bottom:10px;background:var(--bg)}
+.ch{font:inherit;color:inherit;background:none;border:0;text-align:left;display:grid;grid-template-columns:minmax(0,1fr) auto 20px;align-items:center;gap:12px;width:100%;padding:12px 14px;cursor:pointer;border-radius:12px}
+.cn b{display:block;font-size:16px}
+.cn small{color:var(--mut);font-size:13px}
+.sum{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
+.pill{font-size:12px;font-weight:700;padding:3px 8px;border-radius:99px;border:1px solid currentColor;white-space:nowrap}
+.pill.pos{color:var(--pos)}
+.pill.neg{color:var(--neg)}
+.pill.mid{color:var(--mid)}
+.pill.ord{color:var(--ord)}
+.car{width:9px;height:9px;border-right:2px solid var(--mut);border-bottom:2px solid var(--mut);transform:rotate(45deg);justify-self:center;margin-top:-4px}
+.card.open .car{transform:rotate(225deg);margin-top:4px}
+.cb{padding:0 14px 16px;border-top:1px solid var(--line)}
+.sub{font-size:13px;font-weight:700;color:var(--mut);margin:14px 0 8px}
+.row{border-top:1px solid var(--line);padding:14px 0}
+.rh{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:8px}
+.rh b{font-size:16px}
+.hint{font-size:13px;color:var(--mut);margin:10px 0 0}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:8px}
+.meta{font-size:13px;color:#aab3bd}
+.meta b{color:#fff}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+.btn{font:inherit;font-size:14px;font-weight:700;padding:10px 14px;border-radius:8px;border:1px solid #3a434d;background:transparent;color:#e8ebee;cursor:pointer;min-height:42px}
+.btn:hover{border-color:#8a949e}
+.btn.pri{background:var(--acc);color:var(--acci);border-color:var(--acc)}
+.msg{font-size:13px;color:var(--acc);min-height:1.3em;margin:0 0 8px}
+.msg button{font:inherit;font-weight:700;color:var(--acc);background:none;border:0;text-decoration:underline;cursor:pointer;padding:0 4px}
+.sheet{background:#fff;color:#16191c;border-radius:4px;padding:clamp(22px,4vw,48px) clamp(18px,4vw,52px);font:16px/1.65 "Source Serif 4",Georgia,serif}
+.sheet p{margin:0 0 .9em;text-align:justify;hyphens:auto;overflow-wrap:anywhere}
+.sheet .ato{text-align:center;margin-bottom:1.4em;letter-spacing:.03em}
+.sheet .p,.sheet .f{text-indent:2.5em}
+.sheet .h{margin-top:1.4em}
+.sheet .sig{text-align:center;margin:0}
+.sheet .s1{margin-top:2.2em}
+.sheet mark{background:#ffd84a;color:#16191c;padding:0 2px;border-radius:2px}
+.sheet .empty{color:#6b737c;text-align:center;font:15px/1.5 Manrope,sans-serif;padding:40px 0}
+.note{font-size:13px;color:#aab3bd;margin:12px 0 0;max-width:70ch}
+.mbar{position:fixed;left:0;right:0;bottom:0;display:flex;gap:10px;justify-content:space-between;align-items:center;padding:10px max(16px,env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));background:var(--slab);color:#e8ebee;z-index:5;border-top:1px solid #2a323b}
+.mbar span{font-size:13px;color:#aab3bd}
+@media(max-width:600px){.ch{grid-template-columns:minmax(0,1fr) 20px}.sum{grid-column:1/-1;grid-row:2;justify-content:flex-start}.sheet{font-size:15px}}
+</style>
+
+<header class="top">
+  <div>
+    <h1>Compositor de JUDs</h1>
+    <p>Marque o resultado de cada pesquisa e as novas ordens. A minuta se monta ao lado, no padrão do gabinete, pronta para colar no PJe.</p>
+  </div>
+  <div>
+    <p class="lab">Modelos prontos</p>
+    <div class="chips" id="presets"></div>
+  </div>
+</header>
+
+<div class="app">
+  <main class="ctl">
+    <section class="panel" id="proc"></section>
+    <nav class="tabs" id="tabs" aria-label="Seções"></nav>
+    <div id="tabbody"></div>
+  </main>
+  <aside class="out" id="out" aria-label="Minuta">
+    <div class="bar">
+      <div class="meta" id="meta"></div>
+      <div class="btns"><button type="button" class="btn pri" data-act="copy" data-v="rich">Copiar para o PJe</button><button type="button" class="btn" data-act="copy" data-v="txt">Texto simples</button></div>
+    </div>
+    <p class="msg" id="msg" role="status"></p>
+    <article class="sheet" id="sheet"></article>
+    <p class="note">Textos-base provisórios, a ajustar aos modelos de decisão do gabinete. Confira IDs, valores e prazos antes de assinar. As escolhas ficam salvas só neste navegador.</p>
+  </aside>
+</div>
+<div class="mbar"><span id="mmeta"></span><div class="btns"><button type="button" class="btn" data-act="see">Ver minuta</button><button type="button" class="btn pri" data-act="copy" data-v="rich">Copiar</button></div></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const KEY='compositor-juds-v1';
+const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const U=['zero','um','dois','três','quatro','cinco','seis','sete','oito','nove','dez','onze','doze','treze','quatorze','quinze','dezesseis','dezessete','dezoito','dezenove'];
+const D=['','','vinte','trinta','quarenta','cinquenta','sessenta','setenta','oitenta','noventa'];
+const ext=n=>{n=Math.max(0,Math.round(+n)||0);if(n>=100)return String(n);if(n<20)return U[n];const d=Math.floor(n/10),u=n%10;return D[d]+(u?' e '+U[u]:'')};
+const PZ=n=>`**${+n} (${ext(n)}) ${+n===1?'dia':'dias'}**`;
+const PEND=l=>`[[PENDENTE: ${l}]]`;
+const has=x=>String(x??'').trim()!=='';
+const v=(x,l)=>has(x)?esc(String(x).trim()).replace(/\*/g,'&#42;').replace(/\[/g,'&#91;'):PEND(l||'dado');
+const money=(x,l)=>has(x)?'R$ '+v(String(x).replace(/^\s*R\$\s*/i,''),l):PEND(l);
+const idr=x=>`(ID ${v(x,'ID')})`;
+const idq=x=>has(x)?' '+idr(x):'';
+const lista=a=>a.length<2?(a[0]||''):a.slice(0,-1).join(', ')+' e '+a[a.length-1];
+const listaSc=a=>a.length<2?(a[0]||''):a.slice(0,-1).join('; ')+'; e '+a[a.length-1];
+const junta=a=>a.length>1&&a.some(x=>x.includes(','))?listaSc(a):lista(a);
+const md=s=>s.replace(/\*\*\*(.+?)\*\*\*/g,'<strong><em>$1</em></strong>').replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>').replace(/\[\[PENDENTE: (.+?)\]\]/g,'<mark>[[PENDENTE: $1]]</mark>');
+const withDef=(fs,o)=>{const r={...(o||{})};(fs||[]).forEach(s=>{if(r[s.k]===undefined&&s.def!==undefined)r[s.k]=s.def});return r};
+const vis=(fs,f)=>(fs||[]).filter(s=>!s.when||s.when(f));
+
+const TERMS=()=>S.fase==='conhecimento'
+  ?{cr:'a parte autora',Cr:'A parte autora',crDe:'da parte autora',dv:'a parte requerida',Dv:'A parte requerida',dvDe:'da parte requerida',dvPor:'pela parte requerida'}
+  :{cr:'a parte exequente',Cr:'A parte exequente',crDe:'da parte exequente',dv:'a parte executada',Dv:'A parte executada',dvDe:'da parte executada',dvPor:'pela parte executada'};
+
+const MOT={
+  cpf:{l:'CPF/CNPJ irregular',t:t=>`o CPF/CNPJ ${t.dvDe} está irregular ou diverge do cadastro da Receita Federal`,cr:t=>`informar o CPF/CNPJ correto ${t.dvDe}, com comprovante da situação cadastral`},
+  custas:{l:'Custas não recolhidas',t:()=>'não foi comprovado o recolhimento das custas da diligência (art. 17 da Lei estadual 3.896/2016)',cr:()=>'comprovar o recolhimento das custas da diligência (art. 17 da Lei estadual 3.896/2016)'},
+  calc:{l:'Sem demonstrativo atualizado',t:()=>'não há nos autos demonstrativo atualizado do débito',cr:()=>`apresentar demonstrativo discriminado e atualizado do crédito (${S.fase==='execucao'?'art. 798, I, b, do CPC':'art. 524 do CPC'})`},
+  sist:{l:'Sistema indisponível',t:()=>'o sistema estava indisponível no momento do envio',ex:'**RENOVE-SE** a ordem assim que o sistema for restabelecido.'},
+  out:{l:'Outro motivo'}
+};
+const F={
+  id:{k:'id',l:'ID do resultado',ph:'183001122'},
+  idOpt:{k:'id',l:'ID (opcional)',ph:'183001122'},
+  idM:{k:'id',l:'ID da manifestação',ph:'183001122'},
+  valor:{k:'valor',l:'Valor bloqueado (R$)',ph:'2.417,35'},
+  devido:{k:'devido',l:'Valor do crédito (R$)',ph:'5.000,00'},
+  nome:{k:'nome',l:'Executado atingido (opcional)',ph:'se houver mais de um'},
+  teim:{k:'teim',l:'Houve repetição programada (teimosinha)',type:'chk'},
+  veic:{k:'veic',l:'Veículo',ph:'VW Gol, placa ABC1D23, 2015',wide:1},
+  rest:{k:'rest',l:'Restrição inserida',type:'sel',opts:[['transferência','Transferência'],['licenciamento','Licenciamento'],['circulação','Circulação']],def:'transferência'},
+  mot:{k:'mot',l:'Motivo',type:'sel',opts:Object.entries(MOT).map(([k,o])=>[k,o.l]),def:'cpf'},
+  motx:{k:'motx',l:'Motivo, em texto',ph:'a instituição recusou a ordem',wide:1,when:f=>f.mot==='out'},
+  crx:{k:'crx',l:'Providência do credor (opcional)',ph:'regularizar a representação',wide:1,when:f=>f.mot==='out'},
+  sysn:{k:'nome',l:'Nome do sistema',ph:'CENSEC'}
+};
+const nm=x=>has(x)?` em contas de ${v(x)}`:'';
+const motText=(f,t)=>{const m=MOT[f.mot]||MOT.cpf;const out=f.mot==='out';return{tx:out?v(f.motx,'motivo'):m.t(t),ex:!out&&m.ex?' '+m.ex:'',cr:out?(has(f.crx)?[v(f.crx)]:[]):(m.cr?[m.cr(t)]:[])}};
+const IMP=(n,pe)=>({k:'imp',l:'Ordem não enviada',tone:'mid',fs:[F.mot,F.motx,F.crx,F.idOpt],fn:(f,t)=>{const m=motText(f,t);return{p:[`A ordem ${pe} ${n} não pôde ser enviada porque ${m.tx}${idq(f.id)}.${m.ex}`],cr:m.cr}}});
+const P854=t=>`**INTIME-SE** ${t.dv}, por meio de seu advogado ou, se não o tiver, pessoalmente (art. 854, § 2º, do CPC), para, no prazo de ${PZ(5)}, comprovar que a quantia bloqueada é impenhorável ou que ainda há indisponibilidade excessiva (art. 854, § 3º, do CPC). Rejeitada ou não apresentada a manifestação, a indisponibilidade se converterá em penhora, sem necessidade de lavratura de termo, e o valor será transferido para conta judicial vinculada a este processo (art. 854, § 5º, do CPC).`;
+const INTER=t=>'dizer se tem interesse na penhora do veículo e, se tiver, informar onde ele pode ser encontrado';
+
+const PAT={
+ sisbajud:{n:'SISBAJUD',pe:'pelo',d:'Ativos financeiros',res:[
+  {k:'total',l:'Positivo, valor suficiente',tone:'pos',fs:[F.valor,F.id,F.nome],fn:(f,t)=>({p:[`A ordem de bloqueio pelo SISBAJUD alcançou ${money(f.valor,'valor bloqueado')}${nm(f.nome)} ${idr(f.id)}, quantia suficiente para garantir o crédito.`,P854(t)],det:1})},
+  {k:'parcial',l:'Positivo, valor parcial',tone:'pos',fs:[F.valor,F.id,F.nome],fn:(f,t)=>({p:[`A ordem de bloqueio pelo SISBAJUD alcançou ${money(f.valor,'valor bloqueado')}${nm(f.nome)} ${idr(f.id)}, valor inferior ao crédito executado.`,P854(t)],cr:['indicar outros bens penhoráveis para a satisfação do saldo remanescente'],det:1})},
+  {k:'excesso',l:'Positivo, bloqueio em excesso',tone:'pos',fs:[F.valor,F.devido,F.id],fn:(f,t)=>({p:[`A ordem de bloqueio pelo SISBAJUD alcançou ${money(f.valor,'valor bloqueado')} ${idr(f.id)}, quantia superior ao crédito de ${money(f.devido,'valor do crédito')}. **DETERMINO** o imediato desbloqueio do excedente, mantida a indisponibilidade apenas do valor do crédito (art. 854, § 1º, do CPC).`,P854(t)],det:1})},
+  {k:'infimo',l:'Ínfimo',tone:'mid',fs:[F.valor,F.id],fn:(f,t)=>({p:[`A ordem de bloqueio pelo SISBAJUD alcançou apenas ${money(f.valor,'valor bloqueado')} ${idr(f.id)}, valor irrisório diante do crédito, que seria absorvido pelas despesas da execução (art. 836 do CPC). **DETERMINO** o desbloqueio dessa quantia.`],frust:1,det:1})},
+  {k:'negativo',l:'Negativo, sem saldo',tone:'neg',fs:[F.id,F.teim],fn:(f,t)=>({neg:`pelo SISBAJUD ${idr(f.id)}, sem bloqueio de valores${f.teim?', mesmo com a repetição programada da ordem':''}`,frust:1})},
+  {k:'semconta',l:'Negativo, sem contas',tone:'neg',fs:[F.id],fn:(f,t)=>({neg:`pelo SISBAJUD ${idr(f.id)}, que não identificou contas ou aplicações financeiras em nome ${t.dvDe}`,frust:1})},
+  {k:'conv',l:'Prazo do art. 854 decorrido',tone:'pos',fs:[F.valor,F.id],fn:(f,t)=>({p:[`Intimada ${t.dv} sobre o bloqueio de ${money(f.valor,'valor bloqueado')} ${idr(f.id)}, decorreu o prazo sem manifestação, e a indisponibilidade converteu-se em penhora (art. 854, § 5º, do CPC). **DETERMINO** a transferência do valor para conta judicial vinculada a este processo e, em seguida, **EXPEÇA-SE** alvará em favor ${t.crDe}.`],cr:['informar se o valor penhorado satisfaz o crédito e, se não satisfizer, apresentar demonstrativo atualizado do saldo remanescente'],det:1})},
+  {k:'impug',l:'Executado impugnou o bloqueio',tone:'mid',fs:[{k:'id',l:'ID da impugnação',ph:'183001122'}],fn:(f,t)=>({p:[`${t.Dv} alegou que a quantia bloqueada é impenhorável ou excessiva ${idr(f.id)}.`],cr:['manifestar-se sobre a impugnação ao bloqueio']})},
+  IMP('SISBAJUD','pelo')],
+  ord:{l:'Deferir bloqueio de valores',fs:[{k:'valor',l:'Limite da ordem (R$)',ph:'5.000,00'},{k:'idc',l:'ID do demonstrativo (opcional)',ph:'183001122'},{k:'mod',l:'Modalidade',type:'sel',opts:[['simples','Ordem simples'],['teim','Repetição programada, 30 dias']],def:'simples'}],
+   fn:(f,t)=>`**DEFIRO** o bloqueio de ativos financeiros ${t.dvDe} pelo SISBAJUD, sem ciência prévia do ato (art. 854 do CPC), até o limite de ${money(f.valor,'limite da ordem')}${has(f.idc)?`, conforme demonstrativo de ID ${v(f.idc)}`:''}${f.mod==='teim'?', com repetição programada da ordem pelo prazo de 30 (trinta) dias':''}. Havendo bloqueio, ${t.dv} será intimada nos termos do art. 854, §§ 2º e 3º, do CPC.`}},
+ renajud:{n:'RENAJUD',pe:'pelo',d:'Veículos',res:[
+  {k:'restricao',l:'Positivo, restrição inserida',tone:'pos',fs:[F.veic,F.rest,F.id],fn:(f,t)=>({p:[`A pesquisa pelo RENAJUD localizou, em nome ${t.dvDe}, o veículo ${v(f.veic,'veículo')} ${idr(f.id)}, no qual foi inserida restrição de ${esc(f.rest)}.`],cr:[INTER(t)]})},
+  {k:'interesse',l:'Credor quer o veículo: penhora',tone:'pos',fs:[F.veic,F.idM,{k:'local',l:'Onde cumprir (opcional)',ph:'endereço indicado pelo credor',wide:1}],fn:(f,t)=>({p:[`${t.Cr} manifestou interesse na penhora do veículo ${v(f.veic,'veículo')} ${idr(f.id)}. **DETERMINO** a penhora do veículo, por termo nos autos (art. 845, § 1º, do CPC), e o registro da penhora no RENAJUD. **EXPEÇA-SE** mandado de avaliação, remoção e depósito, a ser cumprido ${has(f.local)?'em '+v(f.local):'no endereço indicado'}. Não havendo depositário judicial, o veículo ficará em poder ${t.crDe}, como depositária (art. 840, § 1º, do CPC). **INTIME-SE** ${t.dv} da penhora (art. 841 do CPC).`],mand:1,det:1})},
+  {k:'alienacao',l:'Alienação fiduciária',tone:'mid',fs:[F.veic,{k:'fid',l:'Credor fiduciário (opcional)',ph:'Banco X S.A.'},{k:'ins',l:'Restrição',type:'sel',opts:[['nao','Não inserida'],['sim','Inserida (transferência)']],def:'nao'},F.id],fn:(f,t)=>({p:[`A pesquisa pelo RENAJUD localizou o veículo ${v(f.veic,'veículo')} ${idr(f.id)}, gravado com alienação fiduciária${has(f.fid)?' em favor de '+v(f.fid):''}. Enquanto não quitado o financiamento, a propriedade do veículo é do credor fiduciário, e ${t.dv} detém apenas os direitos decorrentes do contrato, que podem ser penhorados (art. 835, XII, do CPC). ${f.ins==='sim'?'Foi inserida restrição de transferência para resguardar esses direitos.':'Por isso, não foi inserida restrição sobre o veículo.'}`],cr:[`dizer se tem interesse na penhora dos direitos ${t.dvDe} sobre o contrato de alienação fiduciária do veículo, caso em que deverá requerer a intimação do credor fiduciário (art. 799, I, do CPC)`]})},
+  {k:'roubo',l:'Registro de roubo ou furto',tone:'neg',fs:[F.veic,F.id],fn:(f,t)=>({p:[`A pesquisa pelo RENAJUD localizou o veículo ${v(f.veic,'veículo')} ${idr(f.id)}, com registro de roubo ou furto, o que inviabiliza sua localização e penhora. Por isso, não foi inserida restrição.`],frust:1})},
+  {k:'outras',l:'Já tem penhoras de outros processos',tone:'mid',fs:[F.veic,F.id],fn:(f,t)=>({p:[`A pesquisa pelo RENAJUD localizou o veículo ${v(f.veic,'veículo')} ${idr(f.id)}, no qual foi inserida restrição de transferência. O veículo já tem restrições judiciais determinadas em outros processos, e eventual penhora observará a preferência das constrições anteriores (arts. 797, parágrafo único, e 908 do CPC).`],cr:[INTER(t)]})},
+  {k:'antigo',l:'Veículo antigo ou de valor irrisório',tone:'mid',fs:[F.veic,F.id],fn:(f,t)=>({p:[`A pesquisa pelo RENAJUD localizou apenas o veículo ${v(f.veic,'veículo')} ${idr(f.id)}, de valor de mercado reduzido, cuja venda provavelmente não cobriria as despesas de remoção, guarda e alienação (art. 836 do CPC). Por isso, não foi inserida restrição.`],cr:['indicar, se for o caso, elementos concretos que justifiquem a penhora do veículo'],frust:1})},
+  {k:'naoloc',l:'Veículo não encontrado pelo oficial',tone:'mid',fs:[F.veic,F.id],fn:(f,t)=>({p:[`O veículo ${v(f.veic,'veículo')} não foi encontrado para a penhora ${idr(f.id)}. A restrição inserida no RENAJUD fica mantida.`],cr:['informar a localização atual do veículo']})},
+  {k:'desint',l:'Credor sem interesse: retirar restrição',tone:'neg',fs:[F.veic,F.idM],fn:(f,t)=>({p:[`${t.Cr} informou não ter interesse na penhora do veículo ${v(f.veic,'veículo')} ${idr(f.id)}. **DETERMINO** a retirada da restrição inserida no RENAJUD.`],frust:1,det:1})},
+  {k:'negativo',l:'Negativo, sem veículos',tone:'neg',fs:[F.id],fn:(f,t)=>({neg:`pelo RENAJUD ${idr(f.id)}, que não localizou veículos em nome ${t.dvDe}`,frust:1})},
+  IMP('RENAJUD','pelo')],
+  ord:{l:'Deferir pesquisa e restrição de veículos',fs:[{k:'rest',l:'Restrição',type:'sel',opts:[['transferência','Transferência'],['licenciamento','Licenciamento'],['circulação','Circulação']],def:'transferência'},{k:'ress',l:'Ressalvar alienação fiduciária e roubo',type:'chk',def:true}],
+   fn:(f,t)=>`**DEFIRO** a pesquisa de veículos em nome ${t.dvDe} pelo RENAJUD e a inserção de restrição de ${esc(f.rest)} nos veículos localizados${f.ress?', exceto nos gravados com alienação fiduciária ou com registro de roubo ou furto':''}.`}},
+ infojud:{n:'INFOJUD',pe:'pelo',d:'Receita Federal',res:[
+  {k:'positivo',l:'Positivo, declarações juntadas',tone:'pos',fs:[{k:'docs',l:'O que veio (opcional)',ph:'declarações de imposto de renda de 2024 a 2026',wide:1},F.id],fn:(f,t)=>({p:[`Foram juntadas as informações obtidas pelo INFOJUD${has(f.docs)?' ('+v(f.docs)+')':''} ${idr(f.id)}.`],cr:['examinar as informações fiscais e indicar, de forma específica, os bens que pretende penhorar'],sig:1})},
+  {k:'sembens',l:'Declarações sem bens',tone:'neg',fs:[F.id],fn:(f,t)=>({neg:`pelo INFOJUD ${idr(f.id)}, cujas declarações não indicam bens ou direitos penhoráveis`,sig:1,frust:1})},
+  {k:'omisso',l:'Negativo, sem declarações',tone:'neg',fs:[F.id],fn:(f,t)=>({neg:`pelo INFOJUD ${idr(f.id)}, que não registrou declarações de imposto de renda entregues ${t.dvPor} nos últimos exercícios`,frust:1})},
+  IMP('INFOJUD','pelo')],
+  ord:{l:'Deferir requisição de informações fiscais',fs:[{k:'irpf',l:'3 últimas declarações de IR',type:'chk',def:true},{k:'doi',l:'DOI (operações imobiliárias)',type:'chk'},{k:'efin',l:'e-Financeira',type:'chk'}],
+   fn:(f,t)=>{const d=[f.irpf&&'das 3 (três) últimas declarações de imposto de renda',f.doi&&'das declarações sobre operações imobiliárias (DOI)',f.efin&&'das informações da e-Financeira'].filter(Boolean);return `**DEFIRO** a requisição, pelo INFOJUD, ${d.length?lista(d):PEND('documentos')} ${t.dvDe}. Os documentos obtidos serão juntados em sigilo, com acesso restrito às partes e a seus advogados.`}}},
+ prevjud:{n:'PREVJUD',pe:'pelo',d:'Vínculos e benefícios (CNIS)',res:[
+  {k:'vinculo',l:'Vínculo de emprego ativo',tone:'pos',fs:[{k:'emp',l:'Empregador (opcional)',ph:'Empresa X Ltda.'},F.id],fn:(f,t)=>({p:[`A consulta ao PREVJUD indicou que ${t.dv} mantém vínculo de emprego ativo${has(f.emp)?' com '+v(f.emp):''} ${idr(f.id)}.`],cr:['dizer se pretende a penhora de parte da remuneração, observados os limites do art. 833, IV e § 2º, do CPC'],sig:1})},
+  {k:'benef',l:'Recebe benefício',tone:'pos',fs:[{k:'tipo',l:'Benefício (opcional)',ph:'aposentadoria por idade'},F.id],fn:(f,t)=>({p:[`A consulta ao PREVJUD indicou que ${t.dv} recebe benefício previdenciário${has(f.tipo)?' ('+v(f.tipo)+')':''} ${idr(f.id)}.`],cr:['dizer se pretende a penhora de parte do benefício, observados os limites do art. 833, IV e § 2º, do CPC'],sig:1})},
+  {k:'negativo',l:'Negativo',tone:'neg',fs:[F.id],fn:(f,t)=>({neg:`pelo PREVJUD ${idr(f.id)}, que não indicou vínculo de emprego ativo nem benefício previdenciário em nome ${t.dvDe}`,frust:1})},
+  IMP('PREVJUD','pelo')],
+  ord:{l:'Deferir consulta de vínculos e benefícios',fs:[],fn:(f,t)=>`**DEFIRO** a consulta, pelo PREVJUD, de vínculos de emprego e benefícios previdenciários ${t.dvDe}, com juntada das informações em sigilo.`}},
+ sniper:{n:'SNIPER',pe:'pelo',d:'Investigação patrimonial (CNJ)',res:[
+  {k:'positivo',l:'Positivo',tone:'pos',fs:[{k:'ach',l:'O que o relatório indicou',type:'ta',ph:'participação societária na empresa X e imóvel na matrícula 12.345'},F.id],fn:(f,t)=>({p:[`O relatório do SNIPER ${idr(f.id)} indicou ${v(f.ach,'bens ou vínculos encontrados')}.`],cr:['examinar o relatório do SNIPER e indicar, de forma específica, os bens que pretende penhorar'],sig:1})},
+  {k:'negativo',l:'Negativo',tone:'neg',fs:[F.id],fn:(f,t)=>({neg:`pelo SNIPER ${idr(f.id)}, cujo relatório não indicou bens ou vínculos patrimoniais relevantes`,sig:1,frust:1})},
+  IMP('SNIPER','pelo')],
+  ord:{l:'Deferir pesquisa patrimonial',fs:[],fn:(f,t)=>`**DEFIRO** a pesquisa patrimonial ${t.dvDe} pelo SNIPER (Sistema Nacional de Investigação Patrimonial e Recuperação de Ativos), com juntada do relatório em sigilo.`}},
+ ccs:{n:'CCS-Bacen',pe:'pelo',d:'Relacionamentos bancários',res:[
+  {k:'positivo',l:'Positivo',tone:'pos',fs:[{k:'inst',l:'Instituições indicadas',ph:'Banco X, Cooperativa Y',wide:1},F.id],fn:(f,t)=>({p:[`A consulta ao CCS-Bacen ${idr(f.id)} indicou relacionamento ${t.dvDe} com ${v(f.inst,'instituições financeiras')}.`],cr:['indicar em quais instituições pretende nova tentativa de bloqueio'],sig:1})},
+  {k:'negativo',l:'Negativo',tone:'neg',fs:[F.id],fn:(f,t)=>({neg:`pelo CCS-Bacen ${idr(f.id)}, que não indicou relacionamento ${t.dvDe} com instituições financeiras`,frust:1})},
+  IMP('CCS-Bacen','pelo')],
+  ord:{l:'Deferir consulta de relacionamentos bancários',fs:[],fn:(f,t)=>`**DEFIRO** a consulta ao Cadastro de Clientes do Sistema Financeiro Nacional (CCS-Bacen), para identificar as instituições financeiras com as quais ${t.dv} mantém ou manteve relacionamento, com juntada das informações em sigilo.`}},
+ onr:{n:'ONR',pe:'pelo',d:'Imóveis',res:[
+  {k:'positivo',l:'Positivo',tone:'pos',fs:[{k:'imov',l:'Imóvel encontrado',type:'ta',ph:'imóvel da matrícula 12.345 do 1º Registro de Imóveis de Porto Velho'},F.id],fn:(f,t)=>({p:[`A pesquisa pelo ONR localizou, em nome ${t.dvDe}, ${v(f.imov,'imóvel e matrícula')} ${idr(f.id)}.`],cr:['juntar certidão atualizada da matrícula e requerer a penhora por termo nos autos (art. 845, § 1º, do CPC), cuja averbação no registro de imóveis ficará a seu cargo (art. 844 do CPC)']})},
+  {k:'negativo',l:'Negativo',tone:'neg',fs:[F.id],fn:(f,t)=>({neg:`pelo ONR ${idr(f.id)}, que não localizou imóveis registrados em nome ${t.dvDe}`,frust:1})},
+  IMP('ONR','pelo')],
+  ord:{l:'Deferir pesquisa de imóveis',fs:[],fn:(f,t)=>`**DEFIRO** a pesquisa de imóveis em nome ${t.dvDe} pelo Operador Nacional do Registro Eletrônico de Imóveis (ONR).`}},
+ cnib:{n:'CNIB',pe:'pela',d:'Indisponibilidade de bens',res:[
+  {k:'cad',l:'Cadastrada, sem bens atingidos',tone:'neg',fs:[F.id],fn:(f,t)=>({p:[`A ordem de indisponibilidade de bens ${t.dvDe} foi cadastrada na CNIB ${idr(f.id)}, sem comunicação, até o momento, de bens atingidos.`]})},
+  {k:'positivo',l:'Atingiu bem',tone:'pos',fs:[{k:'ach',l:'Bem atingido',ph:'imóvel da matrícula 12.345',wide:1},F.id],fn:(f,t)=>({p:[`A ordem de indisponibilidade cadastrada na CNIB atingiu ${v(f.ach,'bem atingido')} ${idr(f.id)}.`],cr:['requerer a penhora do bem atingido, com certidão atualizada da matrícula (art. 845, § 1º, do CPC)']})},
+  IMP('CNIB','pela')],
+  ord:{l:'Ordem na CNIB',nd:f=>f.tipo==='canc'?0:1,fs:[{k:'tipo',l:'Providência',type:'sel',opts:[['inc','Cadastrar indisponibilidade'],['canc','Cancelar indisponibilidade']],def:'inc'},{k:'mc',l:'Motivo do cancelamento',type:'sel',opts:[['pag','Pagamento'],['pen','Penhora suficiente'],['ext','Extinção']],def:'pag',when:f=>f.tipo==='canc'}],
+   fn:(f,t)=>f.tipo==='canc'?`**DETERMINO** o cancelamento da ordem de indisponibilidade cadastrada na CNIB em nome ${t.dvDe}, ${{pag:'em razão do pagamento do débito',pen:'porque a execução está garantida por penhora suficiente',ext:'em razão da extinção da execução'}[f.mc]}.`:`**DEFIRO** o cadastro de ordem de indisponibilidade de bens ${t.dvDe} na Central Nacional de Indisponibilidade de Bens (CNIB), como medida necessária ao cumprimento da obrigação (art. 139, IV, do CPC). A ordem será cancelada quando houver penhora de bens suficientes ou satisfação do crédito.`}},
+ serasajud:{n:'SERASAJUD',pe:'pelo',d:'Cadastro de inadimplentes',res:[
+  {k:'incl',l:'Inclusão efetivada',tone:'pos',fs:[F.id],fn:(f,t)=>({p:[`A inclusão do nome ${t.dvDe} em cadastro de inadimplentes foi efetivada pelo SERASAJUD ${idr(f.id)}.`]})},
+  {k:'excl',l:'Exclusão efetivada',tone:'neg',fs:[F.id],fn:(f,t)=>({p:[`A exclusão do nome ${t.dvDe} do cadastro de inadimplentes foi efetivada pelo SERASAJUD ${idr(f.id)}.`]})},
+  IMP('SERASAJUD','pelo')],
+  ord:{l:'Incluir ou excluir o nome',nd:()=>0,fs:[{k:'tipo',l:'Providência',type:'sel',opts:[['inc','Incluir'],['exc','Excluir']],def:'inc'},{k:'me',l:'Motivo da exclusão',type:'sel',opts:[['pag','Pagamento'],['gar','Execução garantida'],['ext','Extinção']],def:'pag',when:f=>f.tipo==='exc'}],
+   fn:(f,t)=>f.tipo==='exc'?`**DETERMINO** a exclusão do nome ${t.dvDe} do cadastro de inadimplentes, pelo SERASAJUD, ${{pag:'em razão do pagamento',gar:'porque a execução está garantida',ext:'em razão da extinção da execução'}[f.me]} (art. 782, § 4º, do CPC).`:`**DEFIRO** a inclusão do nome ${t.dvDe} em cadastro de inadimplentes, pelo SERASAJUD (art. 782, ${S.fase==='cumprimento'?'§§ 3º e 5º':'§ 3º'}, do CPC). A inscrição será cancelada assim que efetuado o pagamento, garantida a execução ou extinta a execução por outro motivo (art. 782, § 4º, do CPC).`}},
+ outro:{n:'Outro sistema',pe:'pelo',d:'CENSEC, junta comercial, ofícios',res:[
+  {k:'pos',l:'Positivo',tone:'pos',fs:[F.sysn,{k:'txt',l:'O que foi encontrado',type:'ta',ph:'participação societária na empresa X'},F.id],fn:(f,t)=>({p:[`A pesquisa pelo ${v(f.nome,'sistema')} ${idr(f.id)} indicou ${v(f.txt,'resultado')}.`],cr:[`dizer como pretende aproveitar o resultado da pesquisa pelo ${v(f.nome,'sistema')}`]})},
+  {k:'neg',l:'Negativo',tone:'neg',fs:[F.sysn,{k:'txt',l:'Complemento (opcional)',ph:'sem registros em nome da parte',wide:1},F.id],fn:(f,t)=>({neg:`pelo ${v(f.nome,'sistema')} ${idr(f.id)}${has(f.txt)?', '+v(f.txt):', sem resultado útil'}`,frust:1})},
+  {k:'imp',l:'Ordem não enviada',tone:'mid',fs:[F.sysn,F.mot,F.motx,F.crx,F.idOpt],fn:(f,t)=>IMP(v(f.nome,'sistema'),'pelo').fn(f,t)}],
+  ord:{l:'Deferir pesquisa',fs:[F.sysn,{k:'txt',l:'Finalidade (opcional)',ph:'para identificar participações societárias',wide:1}],fn:(f,t)=>`**DEFIRO** a pesquisa pelo ${v(f.nome,'sistema')}${has(f.txt)?', '+v(f.txt):''}.`}}
+};
+const PATK=Object.keys(PAT);
+const ENDS={sisbajud:'SISBAJUD',renajud:'RENAJUD',infojud:'INFOJUD',siel:'SIEL',prevjud:'PREVJUD',sniper:'SNIPER',outro:'Outro sistema'};
+const ENDK=Object.keys(ENDS);
+const ER=[['','Sem resultado',''],['novo','Endereço novo','pos'],['ja','Só já diligenciados','mid'],['neg','Negativo','neg'],['imp','Não enviada','mid']];
+const MEIOS=[['carta','Carta com AR'],['cm','Carta com AR; frustrada, mandado'],['mandado','Mandado'],['prec','Carta precatória']];
+const SIRVA={carta:['CARTA'],cm:['CARTA','MANDADO'],mandado:['MANDADO'],prec:['CARTA PRECATÓRIA']};
+const meioTxt=t=>{const a=S.end.ato;return{carta:`carta de ${a} ${t.dvDe}, com aviso de recebimento`,cm:`carta de ${a} ${t.dvDe}, com aviso de recebimento, e, se frustrada, mandado`,mandado:`mandado de ${a} ${t.dvDe}`,prec:`carta precatória para ${a} ${t.dvDe}`}[S.end.meio]||''};
+const EDITAL=t=>`Frustradas as tentativas de localização ${t.dvDe}, inclusive com requisição de informações sobre seu endereço aos cadastros de órgãos públicos (art. 256, § 3º, do CPC), considero-a em local ignorado. **DEFIRO** a ${S.end.ato} por edital (art. 256, II, do CPC), com prazo de ${PZ(S.end.edPrazo)} (art. 257, III, do CPC), publicado na rede mundial de computadores, no sítio do Tribunal e na plataforma de editais do Conselho Nacional de Justiça (art. 257, II, do CPC).${S.end.ato==='citação'?' Decorrido o prazo sem resposta, **NOMEIO** a Defensoria Pública como curadora especial (art. 72, II, do CPC).':''}`;
+const SUSP=()=>`Não foram localizados bens penhoráveis. **SUSPENDO** a execução pelo prazo de **1 (um) ano**, durante o qual se suspende a prescrição (art. 921, III e § 1º, do CPC). Decorrido esse prazo sem que sejam localizados bens penhoráveis, os autos serão arquivados (art. 921, § 2º, do CPC), observando-se, quanto à prescrição intercorrente, o art. 921, §§ 4º e 4º-A, do CPC. Encontrados bens penhoráveis a qualquer tempo, os autos serão desarquivados para prosseguimento (art. 921, § 3º, do CPC).`;
+
+const blank=()=>({ato:'auto',fase:'cumprimento',idPet:'',custas:'recolhidas',idCustas:'',nExec:'1',titulos:true,fecho:true,juiz:'',prazo:'15',comin:'nenhuma',direito:true,suspender:false,extra:'',end:{ato:'citação',meio:'carta',prox:'indicar',edPrazo:'20',chain:true},pat:{},en:{},tab:'pat',open:{},ex:false});
+let S=blank(),UNDO=null,LAST=null;
+const norm=()=>{const b=blank();for(const k in b)if(S[k]===undefined)S[k]=b[k];S.end={...b.end,...S.end};PATK.forEach(k=>{S.pat[k]={r:'',f:{},o:false,of:{},...(S.pat[k]||{})}});ENDK.forEach(k=>{S.en[k]={r:'',f:{},o:false,...(S.en[k]||{})}})};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+
+function build(){
+  const t=TERMS(),fl={det:0,mand:new Set(),frust:0},cr=[],sig=[],pp=[],neg=[];
+  const addCr=a=>(a||[]).forEach(x=>{if(x&&!cr.includes(x))cr.push(x)});
+  let patRes=0;
+  PATK.forEach(k=>{const st=S.pat[k],sys=PAT[k],r=sys.res.find(x=>x.k===st.r);if(!r)return;patRes++;const f=withDef(r.fs,st.f),o=r.fn(f,t)||{};
+    (o.p||[]).forEach(x=>pp.push(x));if(o.neg)neg.push(o.neg);addCr(o.cr);
+    if(o.sig)sig.push(`${sys.pe} ${k==='outro'?v(f.nome,'sistema'):sys.n}`);if(o.frust)fl.frust++;if(o.det)fl.det=1;if(o.mand)fl.mand.add('MANDADO')});
+  if(neg.length)pp.push(neg.length===1?`Resultou infrutífera a pesquisa feita ${neg[0]}.`:`Resultaram infrutíferas as pesquisas feitas ${listaSc(neg)}.`);
+  if(sig.length){pp.push(`As informações obtidas ${lista(sig)} contêm dados protegidos por sigilo. **DETERMINO** que os documentos correspondentes sejam mantidos em sigilo, com acesso restrito às partes e a seus advogados.`);fl.det=1}
+  // endereço
+  const ep=[],it=ENDK.filter(k=>S.en[k].r).map(k=>({k,st:S.en[k]}));
+  const en=x=>x.k==='outro'?v(x.st.f.nome,'sistema'):ENDS[x.k];
+  if(it.length){
+    const by=r=>it.filter(x=>x.st.r===r),novo=by('novo'),ja=by('ja'),ng=by('neg'),im=by('imp');
+    const ad=x=>v(String(x.st.f.end||'').replace(/\s*\n+\s*/g,'; '),'endereço');
+    if(novo.length===1)ep.push(`A pesquisa pelo ${en(novo[0])} ${idr(novo[0].st.f.id)} indicou endereço ainda não diligenciado: ${ad(novo[0])}.`);
+    else if(novo.length)ep.push(`As pesquisas indicaram endereços ainda não diligenciados: ${listaSc(novo.map(x=>`${ad(x)} (${en(x)}, ID ${v(x.st.f.id,'ID')})`))}.`);
+    const grp=(a,s1,s2,j)=>!a.length?'':a.length>1?`${j?'Já as':'As'} pesquisas ${lista(a.map(x=>`pelo ${en(x)} ${idr(x.st.f.id)}`))} ${s2}.`:`${j?'Já a':'A'} pesquisa pelo ${en(a[0])} ${idr(a[0].st.f.id)} ${s1}.`;
+    const s=[grp(ja,'retornou apenas endereços já diligenciados sem êxito','retornaram apenas endereços já diligenciados sem êxito'),grp(ng,'não retornou endereço','não retornaram endereço',ja.length>0)].filter(Boolean).join(' ');
+    if(s)ep.push(s);
+    im.forEach(x=>{const f=withDef([F.mot],x.st.f),m=motText(f,t);ep.push(`A pesquisa pelo ${en(x)} não pôde ser feita porque ${m.tx}${idq(f.id)}.${m.ex}`);addCr(m.cr)});
+    if(novo.length){const pl=novo.length>1||novo.some(x=>/[;\n]/.test(x.st.f.end||''));ep.push(`**EXPEÇA-SE** ${meioTxt(t)}, ${pl?'nos endereços indicados':'no endereço indicado'}.`);(SIRVA[S.end.meio]||[]).forEach(x=>fl.mand.add(x));fl.det=1}
+    else if(ja.length||ng.length){if(S.end.prox==='indicar')addCr([`indicar endereço atualizado ${t.dvDe}`]);else if(S.end.prox==='edital'){ep.push(EDITAL(t));fl.det=1}}
+  }
+  // novas ordens
+  const op=[],po=PATK.filter(k=>S.pat[k].o),eo=ENDK.filter(k=>S.en[k].o);
+  const nEx=Math.max(1,parseInt(S.nExec,10)||1);
+  const nd=(po.filter(k=>{const o=PAT[k].ord;return o.nd?o.nd(withDef(o.fs,S.pat[k].of)):1}).length+eo.length)*nEx;
+  if(po.length||eo.length){
+    fl.det=1;
+    const names=[...po.map(k=>k==='outro'?v(S.pat[k].of.nome,'sistema'):PAT[k].n),...eo.map(k=>k==='outro'?v(S.en[k].f.nome,'sistema'):ENDS[k])].filter((x,i,a)=>a.indexOf(x)===i);
+    let first=has(S.idPet)?`${t.Cr} requereu diligências ${names.length>1?'pelos sistemas':'pelo sistema'} ${lista(names)} ${idr(S.idPet)}. `:'';
+    if(nd&&S.custas==='recolhidas')first+=has(S.idCustas)?`O recolhimento das custas das diligências (art. 17 da Lei estadual 3.896/2016) está comprovado no ID ${v(S.idCustas,'ID')}.`:'O recolhimento das custas das diligências foi comprovado (art. 17 da Lei estadual 3.896/2016).';
+    else if(nd&&S.custas==='gratuidade')first+=`${t.Cr} é beneficiária da gratuidade da justiça, o que dispensa o recolhimento das custas das diligências.`;
+    else if(nd&&S.custas==='pendentes')first+=`**INTIME-SE** ${t.cr} para, no prazo de ${PZ(5)}, comprovar o recolhimento das custas de ${nd} ${nd>1?'diligências':'diligência'} (art. 17 da Lei estadual 3.896/2016). As ordens a seguir serão cumpridas após a comprovação.`;
+    if(first.trim())op.push(first.trim());
+    po.forEach(k=>{const o=PAT[k].ord;op.push(o.fn(withDef(o.fs,S.pat[k].of),t))});
+    if(eo.length){const n2=eo.map(k=>k==='outro'?v(S.en[k].f.nome,'sistema'):ENDS[k]);let s=`**DEFIRO** a pesquisa de endereço ${t.dvDe} ${n2.length>1?'pelos sistemas':'pelo'} ${lista(n2)}.`;
+      if(S.end.chain){s+=` Localizado endereço ainda não diligenciado, **EXPEÇA-SE** ${meioTxt(t)}, independentemente de nova conclusão; caso contrário, **INTIME-SE** ${t.cr} para se manifestar no prazo de ${PZ(S.prazo)}.`;(SIRVA[S.end.meio]||[]).forEach(x=>fl.mand.add(x))}
+      op.push(s)}
+  }
+  // providências
+  const fp=[],exec=S.fase!=='conhecimento',items=[...cr];
+  const comin=S.comin==='suspensao'&&exec?', sob pena de suspensão da execução (art. 921, III, do CPC)':'';
+  if(exec&&fl.frust&&!po.length&&!S.suspender&&!items.some(x=>/bens/.test(x)))items.push(`indicar bens penhoráveis ${t.dvDe}, de forma específica`);
+  if(exec&&S.suspender){fp.push(SUSP());fl.det=1}
+  if(patRes||it.length){const all=[...items,...(S.direito&&(items.length||!fl.det)?['requerer o que entender de direito']:[])];if(all.length)fp.push(`**INTIME-SE** ${t.cr} para, no prazo de ${PZ(S.prazo)}, ${junta(all)}${comin}.`)}
+  else if(po.length)fp.push(`Juntadas as respostas, **INTIME-SE** ${t.cr} para se manifestar no prazo de ${PZ(S.prazo)}${comin}.`);
+  if(has(S.extra))String(S.extra).split(/\n\s*\n|\n/).filter(has).forEach(x=>fp.push(esc(x.trim()).replace(/\[/g,'&#91;')));
+  const ato=S.ato!=='auto'?S.ato:(fl.det||fl.mand.size||S.suspender?'DECISÃO':'DESPACHO');
+  const doc=[{c:'ato',m:`**${ato}**`}];
+  const sec=(tt,a)=>{if(!a.length)return;if(S.titulos)doc.push({c:'h',m:`***${tt}***`});a.forEach(m=>doc.push({c:'p',m}))};
+  sec('Do resultado das pesquisas patrimoniais',pp);sec('Da pesquisa de endereço',ep);sec('Das novas diligências',op);sec('Das providências',fp);
+  const empty=doc.length===1;
+  if(empty)doc.push({c:'empty',m:'Marque ao lado o resultado de uma pesquisa ou uma nova ordem para montar a minuta.'});
+  else{doc.push({c:'f',m:'Intime-se. Cumpra-se.'});
+    if(fl.mand.size)doc.push({c:'f',m:`**SIRVA A PRESENTE COMO ${[...fl.mand].join('/')}.**`});
+    if(S.fecho){doc.push({c:'f',m:'Porto Velho/RO, data da assinatura eletrônica.'});if(has(S.juiz))doc.push({c:'sig s1',m:v(S.juiz)});doc.push({c:has(S.juiz)?'sig':'sig s1',m:'Juiz de Direito'})}}
+  const pend=doc.reduce((n,d)=>n+(d.m.match(/\[\[PENDENTE/g)||[]).length,0);
+  return{doc,pend,nd,ato,empty,nPat:PATK.filter(k=>S.pat[k].r||S.pat[k].o).length,nEnd:ENDK.filter(k=>S.en[k].r||S.en[k].o).length};
+}
+
+function fh(path,s,val){
+  const id='f_'+path.replace(/\W/g,'_');
+  if(s.type==='chk')return `<label class="ck${s.wide?' fl wide':''}"><input type="checkbox" id="${id}" data-p="${path}"${val?' checked':''}><span>${s.l}</span></label>`;
+  if(s.type==='sel')return `<label class="fl" for="${id}"><span>${s.l}</span><select id="${id}" data-p="${path}">${s.opts.map(([k,l])=>`<option value="${esc(k)}"${String(val)===String(k)?' selected':''}>${l}</option>`).join('')}</select></label>`;
+  if(s.type==='ta')return `<label class="fl wide" for="${id}"><span>${s.l}</span><textarea id="${id}" data-p="${path}" rows="2" placeholder="${esc(s.ph||'')}">${esc(val??'')}</textarea></label>`;
+  return `<label class="fl${s.wide?' wide':''}" for="${id}"><span>${s.l}</span><input id="${id}" data-p="${path}" type="${s.num?'number':'text'}"${s.num?' min="1" inputmode="numeric"':''} value="${esc(val??'')}" placeholder="${esc(s.ph||'')}"></label>`;
+}
+const chip=(act,attrs,label,on,tone)=>`<button type="button" class="chip${on?' on':''}" data-act="${act}" ${attrs} aria-pressed="${on}">${tone?`<i class="dot ${tone}"></i>`:''}${label}</button>`;
+
+function renderProc(){
+  const c=S.custas;
+  $('#proc').innerHTML=`<p class="ptit">Dados do processo</p><div class="flds">
+  ${fh('fase',{l:'Fase',type:'sel',opts:[['cumprimento','Cumprimento de sentença'],['execucao','Execução de título extrajudicial'],['conhecimento','Conhecimento (autor e réu)']]},S.fase)}
+  ${fh('ato',{l:'Tipo do ato',type:'sel',opts:[['auto','Automático'],['DECISÃO','Decisão'],['DESPACHO','Despacho']]},S.ato)}
+  ${fh('idPet',{l:'ID do pedido (opcional)',ph:'183104455'},S.idPet)}
+  ${fh('custas',{l:'Custas das diligências',type:'sel',opts:[['recolhidas','Recolhidas'],['gratuidade','Gratuidade'],['pendentes','Não recolhidas'],['omitir','Não mencionar']]},c)}
+  ${c==='recolhidas'?fh('idCustas',{l:'ID do comprovante (opcional)',ph:'183104460'},S.idCustas):''}
+  ${fh('nExec',{l:'Nº de executados',num:1},S.nExec)}
+  </div>`;
+}
+function renderTabs(b){
+  const T=[['pat','Patrimonial',b.nPat],['end','Endereço',b.nEnd],['fim','Prazos e fecho',0]];
+  $('#tabs').innerHTML=T.map(([k,l,n])=>`<button type="button" class="tab${S.tab===k?' on':''}" data-act="tab" data-v="${k}" aria-selected="${S.tab===k}">${l}${n?`<em>${n}</em>`:''}</button>`).join('');
+}
+function card(k){
+  const sys=PAT[k],st=S.pat[k],open=S.open[k]??!!(st.r||st.o),r=sys.res.find(x=>x.k===st.r);
+  const sum=(r?`<span class="pill ${r.tone}">${r.l}</span>`:'')+(st.o?'<span class="pill ord">Nova ordem</span>':'');
+  let b='';
+  if(open){
+    b+=`<p class="sub">Resultado da pesquisa já feita</p><div class="chips">${chip('res',`data-s="${k}" data-v=""`,'Sem resultado',!st.r)}${sys.res.map(x=>chip('res',`data-s="${k}" data-v="${x.k}"`,x.l,st.r===x.k,x.tone)).join('')}</div>`;
+    if(r){const f=withDef(r.fs,st.f);b+=`<div class="flds">${vis(r.fs,f).map(s=>fh(`pat.${k}.f.${s.k}`,s,f[s.k])).join('')}</div>`}
+    b+=`<p class="sub">Nova ordem</p><label class="ck tog"><input type="checkbox" data-p="pat.${k}.o"${st.o?' checked':''}><span>${sys.ord.l}</span></label>`;
+    if(st.o&&sys.ord.fs.length){const f=withDef(sys.ord.fs,st.of);b+=`<div class="flds">${vis(sys.ord.fs,f).map(s=>fh(`pat.${k}.of.${s.k}`,s,f[s.k])).join('')}</div>`}
+  }
+  return `<section class="card${open?' open':''}"><button type="button" class="ch" data-act="open" data-s="${k}" aria-expanded="${open}"><span class="cn"><b>${sys.n}</b><small>${sys.d}</small></span><span class="sum">${sum}</span><span class="car" aria-hidden="true"></span></button>${open?`<div class="cb">${b}</div>`:''}</section>`;
+}
+function endTab(){
+  const e=S.end;
+  let h=`<section class="panel"><p class="ptit">Como prosseguir</p><div class="flds">
+  ${fh('end.ato',{l:'Ato a praticar',type:'sel',opts:[['citação','Citação'],['intimação','Intimação']]},e.ato)}
+  ${fh('end.meio',{l:'Meio',type:'sel',opts:MEIOS},e.meio)}
+  ${fh('end.prox',{l:'Se não houver endereço novo',type:'sel',opts:[['indicar','Intimar para indicar endereço'],['edital','Deferir citação por edital'],['nada','Nada a acrescentar']]},e.prox)}
+  ${e.prox==='edital'?fh('end.edPrazo',{l:'Prazo do edital',type:'sel',opts:[['20','20 dias'],['30','30 dias'],['45','45 dias'],['60','60 dias']]},e.edPrazo):''}
+  ${fh('end.chain',{l:'Nas novas pesquisas, já mandar expedir no endereço que surgir',type:'chk',wide:1},e.chain)}
+  </div></section>`;
+  h+=ENDK.map(k=>{const st=S.en[k],f=withDef([F.mot],st.f);let fs='';
+    if(k==='outro'&&(st.r||st.o))fs+=fh(`en.${k}.f.nome`,F.sysn,f.nome);
+    if(st.r)fs+=fh(`en.${k}.f.id`,st.r==='imp'?F.idOpt:F.id,f.id);
+    if(st.r==='novo')fs+=fh(`en.${k}.f.end`,{l:'Endereço encontrado (um por linha)',type:'ta',ph:'Rua X, 123, bairro Y, Porto Velho/RO'},f.end);
+    if(st.r==='imp')fs+=vis([F.mot,F.motx,F.crx],f).map(s=>fh(`en.${k}.f.${s.k}`,s,f[s.k])).join('');
+    return `<section class="row"><div class="rh"><b>${ENDS[k]}</b><label class="ck"><input type="checkbox" data-p="en.${k}.o"${st.o?' checked':''}><span>Deferir nova pesquisa</span></label></div><div class="chips">${ER.map(([val,l,tone])=>chip('eres',`data-s="${k}" data-v="${val}"`,l,st.r===val,tone)).join('')}</div>${fs?`<div class="flds">${fs}</div>`:''}</section>`}).join('');
+  return h;
+}
+function fimTab(){
+  const ex=S.fase!=='conhecimento';
+  return `<section class="panel"><p class="ptit">Intimação do credor</p><div class="flds">
+  ${fh('prazo',{l:'Prazo para manifestação',type:'sel',opts:[['5','5 dias'],['10','10 dias'],['15','15 dias'],['20','20 dias'],['30','30 dias']]},S.prazo)}
+  ${ex?fh('comin',{l:'Consequência da inércia',type:'sel',opts:[['nenhuma','Não mencionar'],['suspensao','Suspensão (art. 921, III)']]},S.comin):''}
+  ${fh('direito',{l:'Acrescentar “requerer o que entender de direito”',type:'chk',wide:1},S.direito)}
+  ${ex?fh('suspender',{l:'Suspender a execução desde já por 1 ano (art. 921, III e § 1º)',type:'chk',wide:1},S.suspender):''}
+  </div></section>
+  <section class="panel"><p class="ptit">Texto e fecho</p><div class="flds">
+  ${fh('titulos',{l:'Títulos de tópicos em negrito e itálico',type:'chk',wide:1},S.titulos)}
+  ${fh('fecho',{l:'Fecho com local e cargo',type:'chk',wide:1},S.fecho)}
+  ${S.fecho?fh('juiz',{l:'Nome do juiz (opcional)',ph:'o PJe também insere',wide:1},S.juiz):''}
+  ${fh('extra',{l:'Parágrafo livre, antes do fecho (aceita **negrito**)',type:'ta',ph:'Ex.: Indefiro, por ora, a penhora de salário, porque...'},S.extra)}
+  </div></section>`;
+}
+function renderTab(){
+  const tb=$('#tabbody');
+  if(S.tab==='end')tb.innerHTML=endTab();
+  else if(S.tab==='fim')tb.innerHTML=fimTab();
+  else tb.innerHTML=PATK.map(card).join('')+'<p class="hint">Abra o sistema, marque o resultado da pesquisa já feita e, se for o caso, a nova ordem. Negativos de vários sistemas viram uma só frase na minuta.</p>';
+}
+function renderPreview(){
+  const b=build();LAST=b;
+  $('#sheet').innerHTML=b.doc.map(d=>`<p class="${d.c}">${md(d.m)}</p>`).join('');
+  const parts=[b.empty?'Minuta vazia':`<b>${b.ato}</b>`,b.empty?'':b.pend?`<b>${b.pend}</b> ${b.pend>1?'pendências':'pendência'} em amarelo`:'sem pendências',b.nd?`${b.nd} ${b.nd>1?'diligências':'diligência'} para custas (art. 17, estimativa)`:''].filter(Boolean);
+  $('#meta').innerHTML=parts.join(' · ');
+  $('#mmeta').textContent=b.empty?'Minuta vazia':`${b.ato} · ${b.pend} ${b.pend===1?'pendência':'pendências'}`;
+  renderTabs(b);
+  if(S.ex&&!$('#msg').dataset.keep)$('#msg').textContent='Exemplo com dados fictícios. Escolha outro modelo ou altere os campos.';
+}
+function renderAll(){renderProc();renderTab();renderPreview()}
+
+const PRE=[
+  {l:'Exemplo misto',s:{ex:true,idPet:'183104455',idCustas:'183104460',pat:{sisbajud:{r:'parcial',f:{valor:'2.417,35',id:'183001122'}},renajud:{r:'negativo',f:{id:'183001130'}},infojud:{o:true},sniper:{o:true}}}},
+  {l:'Tudo negativo, suspensão',s:{direito:false,suspender:true,pat:{sisbajud:{r:'negativo',f:{teim:true}},renajud:{r:'negativo'},infojud:{r:'omisso'}}}},
+  {l:'Penhora de veículo',s:{pat:{renajud:{r:'interesse'}}}},
+  {l:'Pedido de busca de endereço',s:{fase:'conhecimento',tab:'end',en:{sisbajud:{o:true},renajud:{o:true},infojud:{o:true},siel:{o:true}}}},
+  {l:'Endereço negativo, edital',s:{fase:'conhecimento',tab:'end',end:{prox:'edital'},en:{sisbajud:{r:'ja'},renajud:{r:'neg'},infojud:{r:'ja'},siel:{r:'neg'}}}},
+  {l:'Limpar',s:{}}
+];
+function loadPreset(i){
+  UNDO=JSON.stringify(S);const p=PRE[i].s,juiz=S.juiz;
+  S={...blank(),...p,juiz,pat:{},en:{},end:{...blank().end,...(p.end||{})}};
+  for(const k in p.pat||{})S.pat[k]={r:'',f:{},o:false,of:{},...p.pat[k]};
+  for(const k in p.en||{})S.en[k]={r:'',f:{},o:false,...p.en[k]};
+  norm();
+}
+function flash(html,keep){const m=$('#msg');m.innerHTML=html;m.dataset.keep=keep?'1':'';clearTimeout(flash.t);flash.t=setTimeout(()=>{m.textContent='';m.dataset.keep=''},keep?9000:5000)}
+const setP=(p,val)=>{const a=p.split('.');let o=S;for(let i=0;i<a.length-1;i++)o=o[a[i]]??(o[a[i]]={});o[a[a.length-1]]=val};
+
+const STY={ato:'text-align:center',h:'text-align:justify',p:'text-align:justify;text-indent:2.5cm',f:'text-align:justify;text-indent:2.5cm',sig:'text-align:center'};
+const plain=doc=>doc.map(d=>{const x=document.createElement('div');x.innerHTML=md(d.m);return x.textContent}).join('\n\n');
+async function copy(rich){
+  const b=LAST;if(!b||b.empty){flash('Nada para copiar ainda.');return}
+  const html=b.doc.map(d=>`<p style="${STY[d.c.split(' ')[0]]||''}">${md(d.m).replace(/<\/?mark>/g,'')}</p>`).join(''),txt=plain(b.doc);
+  const warn=b.pend?` Atenção: ${b.pend} ${b.pend>1?'pendências':'pendência'} no texto.`:'';
+  try{
+    if(rich&&window.ClipboardItem)await navigator.clipboard.write([new ClipboardItem({'text/html':new Blob([html],{type:'text/html'}),'text/plain':new Blob([txt],{type:'text/plain'})})]);
+    else await navigator.clipboard.writeText(txt);
+    flash((rich?'Copiado com formatação. Cole no editor do PJe.':'Texto simples copiado.')+warn);
+  }catch(e){
+    try{const sel=getSelection(),r=document.createRange();r.selectNodeContents($('#sheet'));sel.removeAllRanges();sel.addRange(r);const ok=document.execCommand('copy');sel.removeAllRanges();if(!ok)throw e;flash('Copiado.'+warn)}
+    catch(e2){flash('Não foi possível copiar. Selecione o texto da folha e use Ctrl+C.')}
+  }
+}
+
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,k=b.dataset.s,val=b.dataset.v;
+  if(a==='copy'){copy(val==='rich');return}
+  if(a==='see'){$('#out').scrollIntoView({behavior:'smooth'});return}
+  if(a==='undo'){if(UNDO){S=JSON.parse(UNDO);UNDO=null;norm();save();renderAll();flash('Desfeito.')}return}
+  if(a==='res'){S.pat[k].r=val;S.open[k]=true}
+  else if(a==='eres'){S.en[k].r=val}
+  else if(a==='open'){S.open[k]=!(S.open[k]??!!(S.pat[k].r||S.pat[k].o))}
+  else if(a==='tab'){S.tab=val}
+  else if(a==='pre'){loadPreset(+val);flash(`Modelo “${esc(PRE[+val].l)}” carregado.<button type="button" data-act="undo">Desfazer</button>`,1)}
+  else return;
+  if(a!=='pre')S.ex=false;
+  save();renderAll();
+});
+document.addEventListener('input',e=>{const el=e.target;if(!el.dataset||!el.dataset.p||el.type==='checkbox'||el.tagName==='SELECT')return;setP(el.dataset.p,el.value);S.ex=false;save();renderPreview()});
+document.addEventListener('change',e=>{const el=e.target;if(!el.dataset||!el.dataset.p)return;if(el.type!=='checkbox'&&el.tagName!=='SELECT')return;setP(el.dataset.p,el.type==='checkbox'?el.checked:el.value);if(/^pat\.\w+\.o$/.test(el.dataset.p)&&el.checked)S.open[el.dataset.p.split('.')[1]]=true;S.ex=false;save();renderAll()});
+
+$('#presets').innerHTML=PRE.map((p,i)=>chip('pre',`data-v="${i}"`,p.l,false)).join('');
+let saved=null;try{saved=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}
+if(saved&&typeof saved==='object'){S=saved;norm()}else{norm();loadPreset(0);UNDO=null}
+renderAll();
+}
+</script>
