@@ -390,7 +390,13 @@ const ENDK=Object.keys(ENDS);
 const ENDOK=['real','prot','imp','indef'];
 const ER=k=>[['','Não usar',''],['real','Realizada','pos'],['prot','Protocolada','mid'],['imp','Não enviada','mid'],...(k==='siel'?[['indef','Indeferida','neg']]:[])];
 const SIELM={desat:'o cadastro eleitoral só é atualizado quando o próprio eleitor requer alistamento, transferência ou revisão, de modo que tende a reproduzir endereços antigos, e as pesquisas nos demais sistemas à disposição do juízo alcançam bases de dados mais atuais'};
-const SIELIND=(t,f)=>`**INDEFIRO** o pedido de pesquisa de endereço pelo SIEL (Sistema de Informações Eleitorais), porque ${f.mi==='out'?v(f.mx,'motivo'):SIELM.desat}.`;
+const SIELIND=(t,f)=>(f.mi||'res')==='res'?[
+  `**INDEFIRO** o requerimento de consulta ao sistema SIEL formulado ${t.crPor}, com o fim de constatar eventual endereço cadastrado em nome ${t.dvDe} na Justiça Eleitoral, uma vez que o art. 29, §§ 1º e 3º, da Resolução n. 21.538/2003 do TSE restringe essa medida:`,
+  {q:'“Art. 29. As informações constantes do cadastro eleitoral serão acessíveis às instituições públicas e privadas e às pessoas físicas, nos termos desta resolução (Lei nº 7.444/1985, art. 9º, I).'},
+  {q:'§ 1º O tratamento das informações pessoais assegurará a preservação da intimidade, da vida privada, da honra e da imagem do cidadão, restringindo-se o acesso a seu conteúdo na forma deste artigo.'},
+  {q:'(…)'},
+  {q:'§ 3º O acesso de outros órgãos ou agentes públicos não indicados nas alíneas b e c do § 2º não incluirá informações pessoais relativas à intimidade, à vida privada, à honra e à imagem, aí considerados ocupação, estado civil, escolaridade, telefone, impressões digitais, fotografia, assinatura digitalizada e endereço.”'}]
+  :[`**INDEFIRO** o pedido de pesquisa de endereço pelo SIEL (Sistema de Informações Eleitorais), porque ${f.mi==='out'?v(f.mx,'motivo'):SIELM.desat}.`];
 const ENDT=t=>`manifeste-se sobre o resultado das pesquisas de endereço, indicando aquele em que pretende a ${S.end.ato} ${t.dvDe}`;
 const EDITAL=t=>`Frustradas as tentativas de localização ${t.dvDe}, inclusive com requisição de informações sobre seu endereço aos cadastros de órgãos públicos (art. 256, § 3º, do CPC), considero-a em local ignorado. **DEFIRO** a ${S.end.ato} por edital (art. 256, II, do CPC), com prazo de ${PZ(S.end.edPrazo)} (art. 257, III, do CPC), publicado na rede mundial de computadores, no sítio do Tribunal e na plataforma de editais do Conselho Nacional de Justiça (art. 257, II, do CPC).${S.end.ato==='citação'?' Decorrido o prazo sem resposta, **NOMEIO** a Defensoria Pública como curadora especial (art. 72, II, do CPC).':''}`;
 const COMIN=()=>EXEC()&&S.comin==='suspensao'?', sob pena de suspensão, nos termos do art. 921, III, do CPC':'';
@@ -446,7 +452,7 @@ function build(){
     if(re.length){ep.push(`${re.length>1?'Realizadas as pesquisas':'Realizada a pesquisa'} ${nos(re)}, ${re.length>1?'os resultados seguem anexos':'o resultado segue anexo'}.`);fl.sig=1;addCr([ENDT(t)])}
     if(pr.length){ep.push(`${pr.length>1?'As ordens foram protocoladas':'A ordem foi protocolada'} nesta data ${nos(pr)}, conforme ${pr.length>1?'recibos anexos':'recibo anexo'}. Com ${pr.length>1?'as respostas':'a resposta'}, ${RET_JUD}.`);fl.sig=1}
     im.forEach(x=>{const f=withDef([F.mot],x.st.f),m=motText(f,t);ep.push(`Não foi possível enviar a ordem de pesquisa de endereço ao ${en(x)}, porque ${m.tx}.${m.ex}`);addCr(m.cr)});
-    ind.forEach(x=>{ep.push(SIELIND(t,x.st.f));fl.det=1});
+    ind.forEach(x=>{ep.push(...SIELIND(t,x.st.f));fl.det=1});
     if(ind.length&&!re.length&&!pr.length)addCr([`indique endereço atualizado ${t.dvDe}`]);
   }
   if(S.end.edital){ep.push(EDITAL(t));fl.det=1}
@@ -538,7 +544,7 @@ function endTab(){
     if(r&&r!=='indef')fs+=fh(`en.${k}.def`,{l:'Deferida nesta decisão',type:'chk'},st.def!==false);
     if(k==='outro'&&r)fs+=fh(`en.${k}.f.nome`,F.sysn,f.nome);
     if(r==='imp')fs+=vis([F.mot,F.motx,F.crx],f).map(s=>fh(`en.${k}.f.${s.k}`,s,f[s.k])).join('');
-    if(r==='indef'){fs+=fh(`en.${k}.f.mi`,{l:'Motivo do indeferimento',type:'sel',opts:[['desat','Cadastro eleitoral desatualizado'],['out','Outro motivo']]},f.mi||'desat');if(f.mi==='out')fs+=fh(`en.${k}.f.mx`,{l:'Motivo, em texto',ph:'o sistema não está disponível a este juízo',wide:1},f.mx)}
+    if(r==='indef'){fs+=fh(`en.${k}.f.mi`,{l:'Motivo do indeferimento',type:'sel',opts:[['res','Resolução TSE n. 21.538/2003, art. 29 (padrão)'],['desat','Cadastro eleitoral desatualizado'],['out','Outro motivo']]},f.mi||'res');if(f.mi==='out')fs+=fh(`en.${k}.f.mx`,{l:'Motivo, em texto',ph:'o sistema não está disponível a este juízo',wide:1},f.mx)}
     return `<section class="row"><div class="rh"><b>${ENDS[k]}</b></div><div class="chips">${ER(k).map(([val,l,tone])=>chip('eres',`data-s="${k}" data-v="${val}"`,l,r===val,tone)).join('')}</div>${fs?`<div class="flds">${fs}</div>`:''}</section>`}).join('');
   return h;
 }
