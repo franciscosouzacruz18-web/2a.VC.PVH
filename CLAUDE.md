@@ -51,7 +51,6 @@ Use as skills do gabinete (em `.claude/skills/`) conforme a tarefa. Nas matéria
 | Relatório de sentença ou saneadora | `relatorio-padrao-sentenca-saneador` |
 | Fundamentação de sentença (tópico a tópico, perguntando o sentido de cada decisão) | `fundamentacao-de-sentenca` |
 | Revisar, "limpar" ou conferir minuta antes da assinatura | `revisao-de-minuta-ruidos-e-vicios` |
-| Criar ou evoluir artefato que monta minutas por caixas a partir dos modelos (molde: `docs/gabinete/modelos-juds/compositor-juds.html`) | `compositor-de-minutas-por-modelos` |
 
 Ao concluir sentença ou decisão extensa, ofereça a revisão em uma linha.
 
@@ -226,7 +225,6 @@ Não oculte fragilidades da minuta. Indique problemas técnicos de forma objetiv
 │   ├── relatorio-padrao-sentenca-saneador/# GABINETE: relatório dos atos
 │   ├── fundamentacao-de-sentenca/         # GABINETE: fundamentação tópico a tópico
 │   ├── revisao-de-minuta-ruidos-e-vicios/ # GABINETE: revisão antes da assinatura
-│   ├── compositor-de-minutas-por-modelos/ # GABINETE: artefato que monta minutas por caixas (molde: Compositor de JUDs)
 │   ├── pje-download/   # API REST do PJE (scripts Python)
 │   ├── converter-pdf/  # Conversão PDF→TXT com OCR híbrido
 │   ├── capturar-sessao-pje/  # Captura sessão via Chrome MCP
