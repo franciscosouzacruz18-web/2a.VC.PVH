@@ -2,7 +2,7 @@
   "descricao": "Calendário forense usado por scripts/prazos.py para contar prazos em dias úteis (art. 219 do CPC) na 2ª Vara Cível de Porto Velho (TJRO).",
   "fonte_oficial": "https://www.tjro.jus.br/feriados-locais",
   "como_atualizar": "O site do TJRO bloqueia acesso automatizado (página 'suspeita de robotização'). Abra a página no navegador, copie os feriados e suspensões do ano e registre cada um em 'datas', com a fonte (ato normativo ou página) e conferido=true. Datas com conferido=false são tratadas como presumidas e aparecem como tal na saída do script.",
-  "atualizado_em": "2026-11-19",
+  "atualizado_em": "2026-12-02",
   "regras": {
     "recesso_art_220_cpc": {
       "inicio_mm_dd": "12-20",
@@ -28,5 +28,27 @@
     {"dias_da_pascoa": -2, "nome": "Sexta-feira da Paixão", "observacao": "presumido, conferir o calendário do ano"},
     {"dias_da_pascoa": 60, "nome": "Corpus Christi", "observacao": "presumido, conferir o calendário do ano"}
   ],
-  "datas": []
+  "notas_por_ano": {
+    "2027": "Anexo único do Ato TJRO n. 2546/2026 (DJe 1º/12/2026), conferido pelo usuário na página oficial https://www.tjro.jus.br/feriados-locais/feriados-2027. Registrados os feriados estaduais, os pontos facultativos do PJRO e os municipais da comarca de Porto Velho; os municipais de outras comarcas e Fóruns Digitais (inclusive Candeias do Jamari, 08/12) ficaram de fora. Os nacionais já constam em nacionais_fixos. Recesso forense de 20/12/2027 a 06/01/2028 (Instrução 043/2019-PR), dentro da suspensão do art. 220 do CPC (20/12 a 20/01)."
+  },
+  "datas": [
+    {"data": "2027-01-04", "nome": "Criação e Instalação do Estado de Rondônia (estadual, Lei 2.291/2010)", "fonte": "Ato TJRO n. 2546/2026, anexo único", "conferido": true},
+    {"data": "2027-01-24", "nome": "Instalação do Município de Porto Velho (municipal, Lei 190/1980; só na comarca de Porto Velho)", "fonte": "Ato TJRO n. 2546/2026, anexo único", "conferido": true},
+    {"data": "2027-02-08", "nome": "Carnaval (ponto facultativo PJRO, art. 61, § 2º, da LC 94/1993)", "fonte": "Ato TJRO n. 2546/2026, anexo único", "conferido": true},
+    {"data": "2027-02-09", "nome": "Carnaval (ponto facultativo, Lei 1.408/1951, art. 5º)", "fonte": "Ato TJRO n. 2546/2026, anexo único", "conferido": true},
+    {"data": "2027-02-10", "nome": "Quarta-feira de Cinzas (ponto facultativo PJRO, art. 2º do Ato 2546/2026)", "fonte": "Ato TJRO n. 2546/2026, anexo único", "conferido": true},
+    {"data": "2027-03-25", "nome": "Quinta-feira Santa (ponto facultativo PJRO, art. 61, § 2º, da LC 94/1993)", "fonte": "Ato TJRO n. 2546/2026, anexo único", "conferido": true},
+    {"data": "2027-03-26", "nome": "Sexta-feira Santa - Paixão de Cristo (nacional, Lei 1.408/1951, art. 5º)", "fonte": "Ato TJRO n. 2546/2026, anexo único", "conferido": true},
+    {"data": "2027-05-24", "nome": "Nossa Senhora Auxiliadora, padroeira de Porto Velho (municipal; só na comarca de Porto Velho)", "fonte": "Ato TJRO n. 2546/2026, anexo único", "conferido": true},
+    {"data": "2027-05-27", "nome": "Corpus Christi (ponto facultativo, decreto anual do Governo estadual)", "fonte": "Ato TJRO n. 2546/2026, anexo único", "conferido": true},
+    {"data": "2027-05-28", "nome": "Dia seguinte a Corpus Christi (ponto facultativo PJRO, art. 2º do Ato 2546/2026)", "fonte": "Ato TJRO n. 2546/2026, anexo único", "conferido": true},
+    {"data": "2027-07-20", "nome": "Dia do Trabalhador da Justiça Estadual (ponto facultativo PJRO, Lei 6.347/2026)", "fonte": "Ato TJRO n. 2546/2026, anexo único", "conferido": true},
+    {"data": "2027-08-11", "nome": "Dia do Magistrado, do Advogado e da Instalação dos Cursos Jurídicos (ponto facultativo forense, art. 61, § 2º, da LC 94/1993)", "fonte": "Ato TJRO n. 2546/2026, anexo único", "conferido": true},
+    {"data": "2027-10-02", "nome": "Criação do Município de Porto Velho (municipal, Lei 190/1980; só na comarca de Porto Velho)", "fonte": "Ato TJRO n. 2546/2026, anexo único", "conferido": true},
+    {"data": "2027-10-29", "nome": "Dia do Servidor Público, transferido de 28/10 (ponto facultativo, art. 3º do Ato 2546/2026)", "fonte": "Ato TJRO n. 2546/2026, anexo único", "conferido": true},
+    {"data": "2027-11-01", "nome": "Véspera de Finados (ponto facultativo PJRO, art. 2º do Ato 2546/2026)", "fonte": "Ato TJRO n. 2546/2026, anexo único", "conferido": true},
+    {"data": "2027-12-08", "nome": "Dia da Justiça (nacional/forense, DL 8.292/1945)", "fonte": "Ato TJRO n. 2546/2026, anexo único", "conferido": true},
+    {"data": "2027-12-24", "nome": "Véspera de Natal (ponto facultativo PJRO, art. 2º do Ato 2546/2026)", "fonte": "Ato TJRO n. 2546/2026, anexo único", "conferido": true},
+    {"data": "2027-12-31", "nome": "Véspera de Ano Novo (ponto facultativo, art. 2º do Ato 2546/2026)", "fonte": "Ato TJRO n. 2546/2026, anexo único", "conferido": true}
+  ]
 }
