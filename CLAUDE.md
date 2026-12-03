@@ -17,17 +17,17 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 | Tema | Prevalece | Regra |
 |------|-----------|-------|
-| Fonte dos autos | Gabinete | PDF consolidado enviado pelo usuário ou texto colado. O anexo do app do Claude recusa PDF com mais de 100 páginas: nesse caso, o usuário põe o PDF inteiro no Google Drive e indica o nome ou o link, e o arquivo é baixado pelo conector (ver skill `leitura-autos-pdf-pje`, "Autos acima de 100 páginas"); ou envia o PDF em partes de até 100 páginas, que o `mapear_autos.py` une. Não acessar o PJe nem o navegador: `/capturar-sessao-pje`, `/baixar-*` e `pje-download` só rodam se o usuário pedir expressamente. Sem o PDF, pedir o PDF. |
+| Fonte dos autos | Gabinete | PDF consolidado enviado pelo usuário ou texto colado. O anexo do app do Claude recusa PDF com mais de 100 páginas: nesse caso, o usuário põe o PDF inteiro no Google Drive e indica o nome ou o link, e o arquivo é baixado pelo conector (ver skill `leitura-autos-pdf-pje`, "Autos acima de 100 páginas"); ou envia o PDF em partes de até 100 páginas, que o `mapear_autos.py` une. Não acessar o PJe nem o navegador (as ferramentas de acesso ao PJe foram retiradas deste repositório). Sem o PDF, pedir o PDF. |
 | Leitura do PDF | Gabinete + SuperJurista | Skill `leitura-autos-pdf-pje`: mapa por ID (`mapear_autos.py`, que também une autos em partes) e, sobre o mesmo workspace, OCR por confiança e triagem visual (`scripts/converter_autos.py ocr`). Leitura visual completa nas tarefas que dependem das provas; documento citado é sempre lido (`converter_autos.py citadas`). O `converter-pdf` (pdf_para_txt) apaga os rodapés "Num. … - Pág." e perde os IDs: não serve de base para citar documentos. Em toda conversa, `scripts/leitura_paginas.py` registra o modo de leitura de cada página (texto, OCR, visual, pendente); o registro vale só para a conversa e é recriado na seguinte. |
 | Entrada dos pipelines | Ponte | O mapa gera `data/gabinete/<CNJ>/processo.txt` com cabeçalho por ID; é ele que alimenta qualquer pipeline do SuperJurista usado em processo do TJRO. |
-| Jurisprudência | Gabinete, com o lastro do SuperJurista | Nunca por iniciativa própria. Só entra precedente fornecido pelo usuário (inclusive o de modelos e de `docs/gabinete/precedentes-conferidos/`) ou pesquisado a pedido dele nos MCPs, com trecho exato em `$NUMERO-fontes.json` aprovado por `scripts/verificar_citacoes.py`. Mesmo assim, avisar fora da minuta que deve ser conferido em fonte oficial. |
-| Redação da sentença | Gabinete | Skills `relatorio-padrao-sentenca-saneador` e `fundamentacao-de-sentenca` (tópico a tópico, perguntando o sentido de cada decisão). `/pipeline-sentenca` e afins produzem minuta federal automática: só a pedido, como estudo, e nunca entregue sem adaptação ao padrão do gabinete e revisão. |
+| Jurisprudência | Gabinete, com o lastro do SuperJurista | Nunca por iniciativa própria. Só entra precedente fornecido pelo usuário (inclusive o de modelos e de `docs/gabinete/precedentes-conferidos/`) ou pesquisado a pedido dele (na web ou pelo `/planejamento-epistemico`; os servidores MCP de jurisprudência foram retirados), com trecho exato em `$NUMERO-fontes.json` aprovado por `scripts/verificar_citacoes.py`. Mesmo assim, avisar fora da minuta que deve ser conferido em fonte oficial. |
+| Redação da sentença | Gabinete | Skills `relatorio-padrao-sentenca-saneador` e `fundamentacao-de-sentenca` (tópico a tópico, perguntando o sentido de cada decisão). Os agentes Marmelstein (`relator-marmelstein`, `analisador-marmelstein`, `fundamentador-marmelstein`), `/relatar-processo` e `/pipeline-embargos` produzem texto no padrão federal: só a pedido, como estudo, e nunca entregue sem adaptação ao padrão do gabinete e revisão. |
 | Formatação | Gabinete | Títulos em negrito e itálico, comandos e conclusões em negrito (vale sobre o "sem asteriscos" dos agentes federais). Fecho com "Juiz de Direito", nunca "JUIZ FEDERAL". |
 | Execução | Gabinete | As skills do gabinete rodam no agente principal, em diálogo com o usuário (perguntas sobre o sentido da decisão, dúvidas fáticas). A regra do "orquestrador cego que só delega" vale apenas dentro dos pipelines `/pipeline-*`. |
 | Validação | SuperJurista | Gate por script antes de entregar: `scripts/verificar_minuta_gabinete.py <minuta> --mapa <workspace>/mapa.json --pedidos <workspace>/<CNJ>-pedidos.json` (ruídos, IDs inexistentes, prazos, itens da matriz de pedidos sem resposta; alertas de cerceamento e de sucumbência entre litisconsortes). O fecho não é conferido: o módulo do PJe o insere. |
 | Google Docs | Gabinete | Respostas da IA viram Google Doc novo na pasta "SuperJurista - Respostas da IA" (ID `1Uhytvx_PQK3-eL_DPYra9H3o8TyN9CcD`), automaticamente ao fim dos pipelines. As pastas de modelos (Sentenças, Saneadoras) recebem só versões finais assinadas, a pedido (ver "Entrega"). |
 | Persistência | SuperJurista | Todo trabalho de um processo vive em `data/gabinete/<CNJ>/` (mapa, triagem, minutas). Ao retomar, ler o que já está no disco antes de reler os autos. A pasta fica fora do git (dados pessoais). |
-| Análise probatória, erro médico, embargabilidade | SuperJurista, como apoio | `analise-probatoria`, `analisador-erro-medico`, `/pipeline-probatica`, `analista-embargabilidade`: oferecer em uma linha quando úteis; o resultado é estudo para o usuário, não texto da minuta. Verificadores de cálculos, honorários e remessa foram feitos para a Fazenda Pública federal: aproveitar o método, não os índices. |
+| Análise probatória e erro médico | SuperJurista, como apoio | `analise-probatoria`, `analisador-erro-medico`, `/pipeline-probatica`, `/skill-probatica`, `/tribunal-probatico`: oferecer em uma linha quando úteis; o resultado é estudo para o usuário, não texto da minuta. |
 
 ### Regras de segurança
 
@@ -184,9 +184,12 @@ Não oculte fragilidades da minuta. Indique problemas técnicos de forma objetiv
 
 ---
 
-> **Daqui em diante: o SuperJurista de fábrica (perfil federal).** As seções abaixo descrevem
-> a arquitetura e os pipelines originais. Elas continuam valendo para quem os executa, mas,
-> em processo do TJRO, cedem ao perfil do gabinete acima sempre que houver conflito.
+> **Daqui em diante: o que restou do SuperJurista de fábrica.** Em 03/12/2026 o repositório foi
+> enxugado para o trabalho do gabinete (lista em `ORIGEM.md`): saíram os servidores MCP de
+> jurisprudência, o acesso ao PJe e ao navegador, a análise de listas do TRF5, os verificadores
+> federais (cálculos, honorários, remessa, fontes, embargabilidade) e os pipelines de sentença
+> automática. O que ficou é apoio e, em processo do TJRO, cede ao perfil do gabinete acima sempre
+> que houver conflito.
 
 ## Arquitetura: Orquestrador Cego com Injeção de Contexto
 
@@ -211,163 +214,109 @@ Não oculte fragilidades da minuta. Indique problemas técnicos de forma objetiv
 ```
 .claude/
 ├── commands/           # ORQUESTRADORES (entry points via /comando)
-├── agents/             # SUBAGENTES por categoria
-│   ├── extracao/       # linha-tempo, relator, seletor-documentos, super-conversor
-│   ├── analise/        # marmelstein, haack, pearl, embargos, hootly, probatica
-│   ├── pesquisa/       # bnp, cjf, julia, consolidador
+├── agents/
+│   ├── extracao/       # descritor-visual, linha-tempo-processual, relator-marmelstein,
+│   │                   # super-conversor-pdf, planejador-epistemico
+│   ├── analise/        # marmelstein, hootly, embargos, triador, probática (Pearl, Haack, FBD,
+│   │                   # inventário, consolidador), analistas por tipo de prova, lacunas, epistêmico
+│   ├── pesquisa/       # pesquisador-epistemico (web e diretórios locais)
 │   ├── redacao/        # redator-minuta-robustecida
-│   ├── revisao/        # verificadores (calculos, honorarios, remessa, fontes)
-│   └── lista-trf/      # agentes para análise de listas de julgamento
-├── skills/             # CONHECIMENTO + SCRIPTS
-│   ├── leitura-autos-pdf-pje/   # GABINETE: mapa do PDF por ID (scripts/mapear_autos.py)
-│   ├── triagem-processual-pje/  # GABINETE: triagem e pendências
-│   ├── minuta-decisao-saneadora/          # GABINETE: saneadora (art. 357)
-│   ├── relatorio-padrao-sentenca-saneador/# GABINETE: relatório dos atos
-│   ├── fundamentacao-de-sentenca/         # GABINETE: fundamentação tópico a tópico
-│   ├── revisao-de-minuta-ruidos-e-vicios/ # GABINETE: revisão antes da assinatura
-│   ├── pje-download/   # API REST do PJE (scripts Python)
-│   ├── converter-pdf/  # Conversão PDF→TXT com OCR híbrido
-│   ├── capturar-sessao-pje/  # Captura sessão via Chrome MCP
-│   ├── criar-mcp-precedente/ # Criação de MCPs de jurisprudência
-│   ├── publicar-google-docs/ # Etapa final: publica saídas como Google Docs no Drive
-│   └── fork-terminal/  # Execução paralela em terminais
-└── mcp-servers/        # SERVIDORES MCP LOCAIS (registrados no .mcp.json da raiz)
-    ├── bnp-api/            # Banco Nacional de Precedentes (STF/STJ, CNJ)
-    ├── cjf-jurisprudencia/ # Portal unificado CJF (STF, STJ, TRFs, TNU histórico)
-    ├── tcu-jurisprudencia/ # TCU (acórdãos, jurisprudência selecionada, normas)
-    ├── tjsc-eproc/         # Jurisprudência TJSC via eProc (público)
-    └── tnu-eproc/          # TNU viva via eProc (com inteiro teor)
+│   └── tribunal/       # acusador-probatico, defensor-probatico, juiz-mediador
+└── skills/
+    ├── leitura-autos-pdf-pje/             # GABINETE: mapa do PDF por ID (scripts/mapear_autos.py)
+    ├── triagem-processual-pje/            # GABINETE: triagem e pendências
+    ├── minuta-decisao-saneadora/          # GABINETE: saneadora (art. 357)
+    ├── relatorio-padrao-sentenca-saneador/# GABINETE: relatório dos atos
+    ├── fundamentacao-de-sentenca/         # GABINETE: fundamentação tópico a tópico
+    ├── revisao-de-minuta-ruidos-e-vicios/ # GABINETE: revisão antes da assinatura
+    ├── publicar-google-docs/              # Publica saídas como Google Docs no Drive
+    ├── converter-pdf/                     # Leitura visual pendente, documentos citados; pdf_para_txt (uso restrito)
+    ├── analise-probatoria/                # Checklists por tipo de prova
+    └── analisador-erro-medico/            # Análise de erro médico
 
-scripts/                # GATES DETERMINÍSTICOS (v3.0)
-├── verificar_pipeline.py   # Motor genérico de validação por âncoras
-├── verificar_sentenca.py   # Gate do pipeline-sentenca (varredura/--etapa/--gate)
+scripts/
 ├── verificar_minuta_gabinete.py  # GABINETE: gate de ruídos, IDs, prazos, matriz de pedidos, cerceamento e sucumbência
-├── prazos.py               # GABINETE: contagem de prazos em dias úteis com o calendário forense do TJRO
-├── pedidos.py              # GABINETE: matriz persistente de pedidos e questões (controle de omissão)
-├── leitura_paginas.py      # GABINETE: registro, por conversa, do modo de leitura de cada página
-├── merge_sentenca.py       # Merge da sentença por script (sem LLM)
-├── converter_autos.py      # PDFs → TXT com marcadores, OCR e triagem/leitura visual de páginas
-├── preparar_google_docs.py # Prepara saídas para o Google Docs (MD→HTML + referência de upload)
-└── md_para_html.py         # Conversor Markdown→HTML usado na publicação
+├── prazos.py                     # GABINETE: prazos em dias úteis com o calendário forense do TJRO
+├── pedidos.py                    # GABINETE: matriz persistente de pedidos e questões (controle de omissão)
+├── leitura_paginas.py            # GABINETE: registro, por conversa, do modo de leitura de cada página
+├── converter_autos.py            # OCR por confiança, triagem e leitura visual de páginas
+├── verificar_citacoes.py         # Gate de citações verbatim (autos e $NUMERO-fontes.json)
+├── verificar_pipeline.py         # Motor genérico de validação por âncoras
+├── verificar_probatica.py        # Gate do /pipeline-probatica
+├── preparar_google_docs.py       # Prepara saídas para o Google Docs (MD→HTML + referência de upload)
+└── md_para_html.py               # Conversor Markdown→HTML usado na publicação
 
-data/                   # SAÍDAS DO SISTEMA — o ÚNICO destino canônico de saída
-├── gabinete/           # GABINETE TJRO (fora do git): <CNJ>/autos.pdf, mapa.*, docs/, processo.txt, minutas
-├── sentenca/           # Processos para sentença
-│   └── <numero-processo>/
-│       ├── processo.txt          # Entrada (texto extraído)
-│       └── <numero>-*.md         # Artefatos gerados
-└── decisao/            # Processos para decisão
+data/                   # SAÍDAS DO SISTEMA (fora do git)
+├── gabinete/           # GABINETE TJRO: <CNJ>/autos.pdf, mapa.*, docs/, processo.txt, minutas
+├── sentenca/           # Workspaces usados pelos pipelines de fábrica que restaram
+└── decisao/
 
 docs/gabinete/          # Base de conhecimento do gabinete (Lei 3.896/2016 compilada, calendário forense, precedentes conferidos)
 ```
 
 ## Comandos Disponíveis
 
-### Pipelines Principais
+Todos produzem estudo para o usuário, nunca texto de minuta sem adaptação ao padrão do gabinete.
+Em processo do TJRO, a entrada é o `data/gabinete/<CNJ>/processo.txt` gerado pela skill de leitura.
 
 | Comando | Descrição |
 |---------|-----------|
-| `/pipeline-sentenca` | Pipeline completo de sentença (6 etapas) |
-| `/pipeline-sentenca-team` | Versão com Agent Teams (pesquisa paralela) |
-| `/pipeline-embargos` | Pipeline de embargos de declaração |
-| `/pipeline-pesquisa` | Pesquisa paralela em BNP, CJF e JULIA |
-| `/pipeline-probatica` | Análise probabilística de provas (Haack/Pearl) |
-| `/pipeline-minutar-pdf` | PDF para sentença completa |
-| `/pipeline-revisao-minuta` | Revisão e validação final |
+| `/relatar-processo` | Linha do tempo + relatório (Marmelstein) |
+| `/pipeline-embargos` | Análise e decisão de embargos de declaração (padrão federal: adaptar) |
+| `/pipeline-probatica` | Análise probatória tríplice (Pearl, Haack, FBD) com síntese consolidada |
+| `/skill-probatica` | Inventário, analistas por tipo de prova, mapa de qualidade e lacunas |
+| `/tribunal-probatico` | Prompt para Agent Team adversarial (pretensão × resistência × juiz mediador) |
+| `/planejamento-epistemico` | Planejamento e execução de pesquisa (web e diretórios locais), só a pedido |
 
-### Download e Conversão
-
-| Comando | Descrição |
-|---------|-----------|
-| `/baixar-pje` | Baixa processos do PJE via API |
-| `/baixar-converter` | Baixa e converte para TXT |
-| `/baixar-inteligente` | Download com seleção por LLM |
-
-### Utilidades
-
-| Comando | Descrição |
-|---------|-----------|
-| `/relatar-processo` | Linha do tempo + relatório |
-| `/analisar-lista` | Análise de lista de julgamento TRF5 (9 etapas) |
-| `/fork-terminal` | Execução paralela em terminais Windows |
-| `/planejamento-epistemico` | Planejamento estruturado de pesquisa |
+**Agentes sem comando próprio**, chamados pela conversa quando o usuário pedir:
+`analisador-marmelstein` e `fundamentador-marmelstein` (análise e fundamentação, estudo),
+`analisador-hootly`, `triador-processual` (sem os MCPs, só a leitura do relatório),
+`super-conversor-pdf` (PDF avulso, nunca os autos do TJRO, porque perde os IDs) e
+`redator-minuta-robustecida`. O `descritor-visual` é chamado pela skill de leitura.
 
 ## Execução de Scripts Python
 
 ```bash
-# Listar processos do PJE
-python .claude/skills/pje-download/scripts/listar_processos.py \
-  --cookies pje_session.json --modo sentenca --limite 5 --output processos.json
+# Leitura dos autos (ver skill leitura-autos-pdf-pje)
+python .claude/skills/leitura-autos-pdf-pje/scripts/mapear_autos.py ...
+python scripts/converter_autos.py ocr --workspace data/gabinete/<CNJ>
+python scripts/converter_autos.py citadas --workspace data/gabinete/<CNJ> --doc <minuta.md>
 
-# Baixar PDFs (várias opções)
-python .claude/skills/pje-download/scripts/baixar_pdfs.py \
-  --cookies pje_session.json --processos processos.json --output data/sentenca
-
-python .claude/skills/pje-download/scripts/baixar_por_tipo.py \
-  --cookies pje_session.json --processo-id ID --tipos "sentença,petição inicial"
-
-python .claude/skills/pje-download/scripts/baixar_por_id.py \
-  --cookies pje_session.json --documento-ids "123,456,789"
-
-# Extrair índice de documentos
-python .claude/skills/pje-download/scripts/extrair_indice_completo.py \
-  --cookies pje_session.json --processo-id ID --output indice.json
-
-# Converter PDF para TXT
-python .claude/skills/converter-pdf/scripts/pdf_para_txt.py \
-  --input data/sentenca/<numero>/<numero>.pdf --output data/sentenca/<numero>/
+# Prazos, matriz de pedidos e gate da minuta
+python scripts/prazos.py --evento AAAA-MM-DD --dias 15
+python scripts/pedidos.py listar data/gabinete/<CNJ>
+python scripts/verificar_minuta_gabinete.py <minuta.md> --mapa <workspace>/mapa.json --pedidos <workspace>/<CNJ>-pedidos.json
 ```
 
 ## Dependências
 
 **Python 3.8+:**
 ```bash
-pip install requests beautifulsoup4 pdfplumber PyPDF2 pdf2image pytesseract
+pip install pdfplumber PyPDF2 pdf2image pytesseract pypdf
 ```
-
-Leitura dos autos do gabinete: `pip install pypdf` (varredura de texto fora da página).
 
 **Sistema (OCR e mapa dos autos):**
 - Tesseract OCR com idioma português
 - Poppler (Windows: extrair para `~/poppler/`) — `pdftotext`, `pdfinfo`, `pdfimages` e `pdftoppm` são obrigatórios para o `mapear_autos.py`
 
-## MCP Servers Disponíveis
-
-| Server | Função | Sintaxe de Busca |
-|--------|--------|------------------|
-| `bnp-api` | Banco Nacional de Precedentes (STF/STJ) | `+termo -termo "frase exata"` |
-| `cjf-jurisprudencia` | Portal CJF (STF, STJ, TRFs) | `TERMO E OU NAO ADJ PROX COM MESMO` (MAIÚSCULO) |
-| `tcu-jurisprudencia` | TCU — 3 bases (acórdão, jurisprudência, norma) | Ver `listar_bases_tcu` |
-| `tjsc-eproc` | Jurisprudência do TJSC (eProc) | `termo ou nao prox "frase" *wildcard` (case-insensitive) |
-| `tnu-eproc` | TNU viva (eProc), com inteiro teor por id | `termo e ou nao prox "frase" *wildcard` (minúsculo; `prox` SEM número) |
-| `julia-trf5` | Sistema JULIA do TRF5 (não incluído no scaffold — requer credenciais) | `termo e ou nao prox adj $` (minúsculo) |
-| `claude-in-chrome` | Automação browser (sessão PJE, login) | Controle nativo do navegador |
-
-No gabinete, os MCPs só são consultados a pedido do usuário. Não há MCP do TJRO: `tjsc-eproc`
-é o TJ de Santa Catarina (referência persuasiva, nunca "jurisprudência local"); para o 1º grau
-cível estadual, a base mais útil é o BNP (STF/STJ).
-
-Divisão de trabalho entre as bases: STF/STJ atuais → BNP; TRF5 → JULIA; TNU viva (com
-inteiro teor) → tnu-eproc; TRFs/TRU e histórico STF-STJ → CJF unificada.
-
 ## Convenções
 
 - **Documentação:** Português brasileiro COM acentos
 - **Código:** Inglês (padrão internacional)
-- **Pastas:** kebab-case (`pje-download/`)
-- **Arquivos Python:** snake_case (`listar_processos.py`)
-- **Arquivos de saída:** `[NUMERO]-tipo.md` (ex: `0814624-28.2019.4.05.8100-relatorio.md`)
+- **Pastas:** kebab-case (`leitura-autos-pdf-pje/`)
+- **Arquivos Python:** snake_case (`mapear_autos.py`)
+- **Arquivos de saída:** `[NUMERO]-tipo.md` (ex: `7012345-67.2025.8.22.0001-analise-gabinete.md`)
 
 ## Sinalizadores de Formato
 
-Cada etapa do pipeline tem sinalizadores obrigatórios para validação:
+Os agentes de fábrica mantêm sinalizadores obrigatórios para validação:
 
 | Etapa | Início | Fim |
 |-------|--------|-----|
 | Linha do Tempo | `# Linha do Tempo Processual` | `É o que satisfaz extrair dos autos.` |
 | Relatório | `RELATÓRIO` | `É o que havia de relevante a relatar.` |
 | Análise | `Vamos começar. Preciso pensar profundamente sobre esse caso.` | `Pronto.` |
-| Fundamentação | `FUNDAMENTAÇÃO` | `JUIZ FEDERAL` |
+| Fundamentação | `FUNDAMENTAÇÃO` | `JUIZ FEDERAL` (no gabinete, trocar por "Juiz de Direito" ao adaptar) |
 
 ## Regras Invioláveis (Iron Laws)
 
@@ -406,53 +355,33 @@ Cada etapa do pipeline tem sinalizadores obrigatórios para validação:
 
 Para tarefas paralelas, use Agent Teams em vez de múltiplas chamadas Task:
 - Definir em `team-manifest.md` na pasta do workspace
-- Execução paralela simples ou debate real entre agentes
+- Execução paralela simples ou debate real entre agentes (ver `/tribunal-probatico`)
 
-### Validação Entre Etapas (v3.0: por script, não por leitura)
+### Validação Entre Etapas
 
-A validação é DETERMINÍSTICA, feita por um gate por script — o orquestrador NÃO lê o
-documento para validar. Cada pipeline v3.0 traz `scripts/verificar_<sistema>.py` (ou usa o
-motor genérico `scripts/verificar_pipeline.py`):
+A validação é DETERMINÍSTICA, feita por um gate por script; o orquestrador NÃO lê o
+documento para validar. Molde vivo: `/pipeline-probatica` com `scripts/verificar_probatica.py`
+(sobre o motor `scripts/verificar_pipeline.py`):
 1. Varredura → linha `PENDENTES: ...` (o plano; etapa já válida não roda de novo — retomada)
 2. `--etapa <nome>` → exit 0/1 (arquivo existe; abre/fecha com as âncoras normalizadas de
    acento/caixa; tem as seções obrigatórias e acentos)
 3. `--gate` → exit 1 se qualquer etapa pendente/inválida
 
-Se uma etapa falhar: REGENERAR com o motivo do gate anexado (máx 2 tentativas). Molde vivo:
-`.claude/commands/pipeline-sentenca.md`. Pipelines antigos ainda validam por frase-âncora
-lida; a meta é migrá-los ao gate por script.
+Se uma etapa falhar: REGENERAR com o motivo do gate anexado (máx 2 tentativas). Os demais
+comandos ainda validam por frase-âncora lida.
 
 ### Publicação no Google Docs
 
-Os pipelines de embargos, sentença, revisão e probática terminam publicando a saída
-principal como Google Doc NOVO na pasta "SuperJurista - Respostas da IA" do Drive
-(folder ID `1Uhytvx_PQK3-eL_DPYra9H3o8TyN9CcD`), seguindo `.claude/skills/publicar-google-docs/SKILL.md`.
+`/pipeline-embargos` e `/pipeline-probatica` terminam publicando a saída principal como Google
+Doc NOVO na pasta "SuperJurista - Respostas da IA" do Drive (folder ID
+`1Uhytvx_PQK3-eL_DPYra9H3o8TyN9CcD`), seguindo `.claude/skills/publicar-google-docs/SKILL.md`.
 Versões finais assinadas (modelos) seguem outra regra: ver "Entrega" no perfil do gabinete. Só roda
 após o gate final com exit 0; o `.md` local continua sendo a fonte canônica. Drive
 indisponível não reprova o pipeline.
 
-### Múltiplos Processos na Mesma Sessão (v3.0)
+### Múltiplos Processos na Mesma Sessão
 
 Pipelines de processos DISTINTOS são independentes e podem rodar em PARALELO (um Task de
-pipeline por processo) — não existe "um por vez" nem `/clear` obrigatório entre processos.
-Como o documento vive no ARQUIVO e a validação é por script, o contexto do orquestrador
-fica leve. `/clear` continua disponível para isolar processos muito longos, mas a retomada
-(PENDENTES) já protege contra retrabalho.
-
-## Arquivo pje_session.json
-
-Credenciais do PJE capturadas via Chrome MCP usando o comando `/capturar-sessao-pje` ou manualmente via DevTools do navegador. Contém cookies de autenticação necessários para acessar a API REST do PJE.
-
-**Como obter:**
-1. Fazer login no PJE pelo navegador
-2. Usar `/capturar-sessao-pje` (requer MCP `claude-in-chrome` ativo)
-3. Ou extrair manualmente os cookies via DevTools (Application > Cookies)
-
-**IMPORTANTE:** Este arquivo contém credenciais sensíveis. **NÃO VERSIONAR!** Adicione `pje_session.json` ao `.gitignore`.
-
-**2FA (PJe TRF5 2.11+):** desde 05/07/2026 o login exige um segundo fator: código de 6
-dígitos do Google Authenticator. Esse código é um TOTP (RFC 6238), gerado por software a
-partir do seed guardado em `.env` (`PJE_TOTP_SEED`) — não depende do celular. A skill
-`capturar-sessao-pje` (Etapa 4.5) chama `scripts/gerar_totp.py` para preencher o código
-automaticamente. Detalhes: `.claude/skills/capturar-sessao-pje/references/2fa-totp.md`.
-O seed é credencial forte: fica no `.env` (gitignored), nunca versionar/logar.
+pipeline por processo). Como o documento vive no ARQUIVO e a validação é por script, o contexto
+do orquestrador fica leve. `/clear` continua disponível para isolar processos muito longos, mas a
+retomada (PENDENTES) já protege contra retrabalho.

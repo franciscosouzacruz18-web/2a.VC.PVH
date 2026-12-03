@@ -2,6 +2,8 @@
 
 > **Propósito:** Meta-orquestrador que transforma solicitações em planos de pesquisa multi-dimensional, executa pesquisas profundas para cada tópico, consolida em mapa epistêmico, e opcionalmente gera artefato final.
 >
+> **Gabinete (TJRO):** os servidores MCP de jurisprudência (BNP, CJF, JULIA, InfoJuris) foram retirados deste repositório. As fontes disponíveis são `web` (WebSearch/WebFetch) e diretórios locais; trate qualquer fonte `mcp:*` do plano como `web`. Só rodar a pedido do usuário; precedente encontrado só entra em minuta com trecho exato em `$NUMERO-fontes.json`, aprovado por `scripts/verificar_citacoes.py`, e com alerta de conferência em fonte oficial.
+
 > **Diferencial:** Usa inteligência adaptativa para criar frameworks de decomposição sob medida. Suporta múltiplas fontes de pesquisa (MCPs jurídicos, WebSearch, diretórios locais). Integra com skills de produção de artefatos de alta qualidade.
 
 ---

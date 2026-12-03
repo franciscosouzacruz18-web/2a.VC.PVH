@@ -24,8 +24,7 @@ Correspondência com o scaffold (cópia sem alteração):
 ## Camada do gabinete (acrescentada depois)
 
 Sobre a base de fábrica foi acrescentado o perfil de trabalho do gabinete da 2ª Vara Cível de
-Porto Velho (TJRO). A camada é aditiva: nenhum agente, comando, script ou skill de fábrica foi
-alterado, para que uma atualização do scaffold continue simples. Arquivos da camada:
+Porto Velho (TJRO). A camada foi aditiva até 03/12/2026, quando o repositório foi enxugado (seção abaixo). Arquivos da camada:
 
 | Arquivo | Conteúdo |
 | --- | --- |
@@ -39,3 +38,29 @@ alterado, para que uma atualização do scaffold continue simples. Arquivos da c
 | `docs/gabinete/` | Base de conhecimento (Lei 3.896/2016 compilada, calendário forense, precedentes conferidos) |
 | `data/gabinete/.gitkeep` e `.gitignore` | Workspace dos processos do TJRO, fora do git; `.env` também passou a ser ignorado |
 
+
+## Enxugamento para o gabinete (03/12/2026)
+
+O repositório deixou de ser uma cópia fiel do scaffold. Saiu o que não se usa no gabinete:
+
+| Retirado | Motivo |
+| --- | --- |
+| `.mcp.json` e `.claude/mcp-servers/` (BNP, CJF, TCU, TJSC, TNU); agentes `pesquisa/pesquisador-{bnp,cjf,julia,stj,tnu}` e `consolidador-pesquisa`; `/pipeline-pesquisa`; skill `jurisprudencia-eleitoral`; `scripts/merge_fontes.py` e `verificar_pesquisa.py` | Pesquisa de jurisprudência em bancos não é usada |
+| Skills `capturar-sessao-pje` e `pje-download`; `/baixar-pje`, `/baixar-converter`, `/baixar-inteligente`; agentes `planejador-download` e `seletor-documentos` | Sem acesso ao PJe nem ao navegador: os autos chegam em PDF |
+| `/analisar-lista` e `agents/lista-trf/` | Listas de julgamento do TRF5 |
+| `agents/revisao/` (verificadores de cálculos, honorários, remessa e fontes; `analista-embargabilidade`; manual de cálculos do CJF e playbooks) | Feitos para a Fazenda Pública federal |
+| `/pipeline-sentenca`, `/pipeline-sentenca-team`, `/pipeline-minutar-pdf`, `/pipeline-revisao-minuta`; `scripts/verificar_sentenca.py`, `merge_sentenca.py`, `verificar_revisao.py`, `ingerir_kanban.py` | Minuta federal automática; dependiam do que saiu acima |
+| Skill e comando `fork-terminal` | Windows Terminal |
+| `converter-pdf/references/` | Documentação do fluxo de download do PJe |
+
+Ficaram, como apoio, os agentes Marmelstein, Hootly, embargos, triador, probática, tribunal
+probatório, epistêmicos, `super-conversor-pdf` (com `pdf_para_txt.py`) e `redator-minuta-robustecida`,
+e os comandos `/relatar-processo`, `/pipeline-embargos`, `/pipeline-probatica`, `/skill-probatica`,
+`/tribunal-probatico` e `/planejamento-epistemico`.
+
+Arquivos de fábrica alterados nesse enxugamento: `CLAUDE.md` (metade de fábrica reescrita), `README.md`,
+`converter-pdf/SKILL.md` (enxugada), `/skill-probatica` (corrigido o nome do agente
+`analista-confissao`, antes chamado `analista-confessional`, que não existia), `/pipeline-probatica`
+(referência ao molde), `/planejamento-epistemico` (nota sobre fontes sem MCP) e as referências a
+pipelines retirados nas skills `analise-probatoria`, `analisador-erro-medico`,
+`fundamentacao-de-sentenca` e `revisao-de-minuta-ruidos-e-vicios`.
