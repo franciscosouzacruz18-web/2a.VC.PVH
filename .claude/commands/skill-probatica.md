@@ -138,7 +138,7 @@ allowed-tools: Read Task Bash TodoWrite
   |-------|-------------------|-----------------|
   | 1 | "# INVENTÁRIO PROBATÓRIO" | "É o que satisfaz inventariar do acervo probatório." |
   | 3 (testemunhal) | Conforme agent analista-testemunhal.md | Conforme agent analista-testemunhal.md |
-  | 3 (confessional) | Conforme agent analista-confessional.md | Conforme agent analista-confessional.md |
+  | 3 (confessional) | Conforme agent analista-confissao.md | Conforme agent analista-confissao.md |
   | 3 (pericial) | Conforme agent analista-pericial.md | Conforme agent analista-pericial.md |
   | 3 (digital) | Conforme agent analista-digital.md | Conforme agent analista-digital.md |
   | 3 (reconhecimento) | Conforme agent analista-reconhecimento.md | Conforme agent analista-reconhecimento.md |
@@ -206,7 +206,7 @@ allowed-tools: Read Task Bash TodoWrite
     |-------|------------|---------|
     | inventariador-probatica | Cataloga provas sem emitir juízo de valor | .claude/agents/analise/inventariador-probatica.md |
     | analista-testemunhal | Analisa provas testemunhais | .claude/agents/analise/analista-testemunhal.md |
-    | analista-confessional | Analisa provas confessionais | .claude/agents/analise/analista-confessional.md |
+    | analista-confissao | Analisa provas confessionais | .claude/agents/analise/analista-confissao.md |
     | analista-pericial | Analisa provas periciais | .claude/agents/analise/analista-pericial.md |
     | analista-digital | Analisa provas digitais | .claude/agents/analise/analista-digital.md |
     | analista-reconhecimento | Analisa reconhecimento de pessoas | .claude/agents/analise/analista-reconhecimento.md |
@@ -407,7 +407,7 @@ allowed-tools: Read Task Bash TodoWrite
          | Tipo | Critério de Ativação | Agent |
          |------|---------------------|-------|
          | TESTEMUNHAL | Inventário contém provas com tipo "Testemunhal" | analista-testemunhal |
-         | CONFESSIONAL | Inventário contém provas com tipo "Confessional" | analista-confessional |
+         | CONFESSIONAL | Inventário contém provas com tipo "Confessional" | analista-confissao |
          | PERICIAL | Inventário contém provas com tipo "Pericial" | analista-pericial |
          | DIGITAL | Inventário menciona prints, e-mails, logs, WhatsApp, sistemas | analista-digital |
          | RECONHECIMENTO | Inventário contém referência a reconhecimento de pessoas | analista-reconhecimento |
@@ -451,7 +451,7 @@ allowed-tools: Read Task Bash TodoWrite
       <tools>Read Write</tools>
       <agents_condicionais>
         - .claude/agents/analise/analista-testemunhal.md (se TESTEMUNHAL)
-        - .claude/agents/analise/analista-confessional.md (se CONFESSIONAL)
+        - .claude/agents/analise/analista-confissao.md (se CONFESSIONAL)
         - .claude/agents/analise/analista-pericial.md (se PERICIAL)
         - .claude/agents/analise/analista-digital.md (se DIGITAL)
         - .claude/agents/analise/analista-reconhecimento.md (se RECONHECIMENTO)
@@ -791,7 +791,7 @@ PIPELINE ANÁLISE PROBATÓRIA - Arquitetura de Injeção de Contexto
 |
 +-- ETAPA 3: Analistas Especializados (PARALELO)
 |   +-- Agent A: analista-testemunhal (se TESTEMUNHAL)
-|   +-- Agent B: analista-confessional (se CONFESSIONAL)
+|   +-- Agent B: analista-confissao (se CONFESSIONAL)
 |   +-- Agent C: analista-pericial (se PERICIAL)
 |   +-- Agent D: analista-digital (se DIGITAL)
 |   +-- Agent E: analista-reconhecimento (se RECONHECIMENTO)

@@ -6,7 +6,7 @@ allowed-tools: Read Task Bash TodoWrite mcp__Google_Drive__search_files mcp__Goo
 
 # Orquestrador: Pipeline de Análise Probatória v3.0
 
-> **v3.0 — retomada + gate por script** (molde vivo: `.claude/commands/pipeline-sentenca.md`).
+> **v3.0 — retomada + gate por script** (motor: `scripts/verificar_pipeline.py`).
 > O que mudou da v2: (1) RETOMADA — análise cujo artefato já existe e passa no gate não roda
 > de novo (as 5 etapas rodam em opus — retrabalho é o desperdício mais caro); (2) validação
 > DETERMINÍSTICA — `scripts/verificar_probatica.py` confere as âncoras (normalizadas de

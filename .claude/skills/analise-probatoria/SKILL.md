@@ -43,8 +43,8 @@ metadata:
     - Análise causal probabilística com redes bayesianas (usar agente Pearl)
     - Análise foundherentista de coerência epistêmica (usar agente Haack)
     - Análise probatória penal com standard de absolvição por dúvida razoável (usar agente FBD)
-    - Pesquisa de jurisprudência sobre direito probatório (usar pipeline-pesquisa)
-    - Elaboração de sentença ou decisão (usar pipeline-sentenca)
+    - Pesquisa de jurisprudência sobre direito probatório (no gabinete, pesquisa só a pedido do usuário)
+    - Elaboração de sentença ou decisão (usar as skills do gabinete: fundamentacao-de-sentenca, minuta-decisao-saneadora)
   </nao_usar_quando>
 </quando_usar>
 

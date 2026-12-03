@@ -35,8 +35,8 @@ metadata:
   </ativar_quando>
 
   <nao_usar_quando>
-    - Apenas pesquisa de jurisprudência sobre erro médico (usar pipeline-pesquisa)
-    - Elaboração de sentença ou decisão (usar pipeline-sentenca)
+    - Apenas pesquisa de jurisprudência sobre erro médico (no gabinete, pesquisa só a pedido do usuário)
+    - Elaboração de sentença ou decisão (usar as skills do gabinete: fundamentacao-de-sentenca, minuta-decisao-saneadora)
     - Análise de questões administrativas/disciplinares do CRM
     - Caso sem documentação médica disponível
     - Análise exclusivamente de responsabilidade penal (foco é civil)
