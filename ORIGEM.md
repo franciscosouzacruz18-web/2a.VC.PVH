@@ -64,3 +64,12 @@ Arquivos de fábrica alterados nesse enxugamento: `CLAUDE.md` (metade de fábric
 (referência ao molde), `/planejamento-epistemico` (nota sobre fontes sem MCP) e as referências a
 pipelines retirados nas skills `analise-probatoria`, `analisador-erro-medico`,
 `fundamentacao-de-sentenca` e `revisao-de-minuta-ruidos-e-vicios`.
+
+## Versão paralela para o AssessorIA (03/12/2026)
+
+A pasta `assessoria/` adapta o perfil do gabinete ao AssessorIA (sistema de IA do TJRO), sem alterar a
+versão para o Claude Code: Especialista (o `CLAUDE.md` reescrito), 9 habilidades `gabinete-*`,
+Biblioteca (protocolo de jurisprudência, guia de estilo, ficha de precedente) e
+`assessoria/recursos/verificacoes_gabinete.py`, que reúne num só arquivo, sem disco, a lógica de
+`verificar_minuta_gabinete.py`, `pedidos.py` e `verificar_citacoes.py`, com teste de paridade em
+`assessoria/testes/`. Detalhes em `assessoria/README.md`.

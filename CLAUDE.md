@@ -182,6 +182,14 @@ Quando houver dúvida relevante, lacuna documental, contradição nos autos ou n
 
 Não oculte fragilidades da minuta. Indique problemas técnicos de forma objetiva e proponha solução redacional ou jurídica.
 
+### Versão paralela para o AssessorIA
+
+A pasta `assessoria/` é a versão deste perfil para o AssessorIA (sistema de IA do TJRO) e não se aplica
+ao Claude Code. Ao alterar aqui uma regra do gabinete, uma skill ou os scripts `verificar_minuta_gabinete.py`,
+`pedidos.py` e `verificar_citacoes.py`, repita a alteração na pasta `assessoria/` (o teste
+`python -m unittest discover -s assessoria/testes` acusa divergência dos scripts) e avise o usuário de
+que a habilidade correspondente precisa ser reinstalada no AssessorIA.
+
 ---
 
 > **Daqui em diante: o que restou do SuperJurista de fábrica.** Em 03/12/2026 o repositório foi

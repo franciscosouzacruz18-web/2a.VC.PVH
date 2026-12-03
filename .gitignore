@@ -38,3 +38,6 @@ data/**/*.bak
 data/gabinete/*
 !data/gabinete/.gitkeep
 .env
+
+# Pacote de instalação no AssessorIA (gerado por assessoria/montar_pacote.py)
+assessoria/dist/
