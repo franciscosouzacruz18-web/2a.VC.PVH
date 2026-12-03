@@ -1,0 +1,11 @@
+{
+  "processo": "7000000-00.2026.8.22.0001",
+  "criado_em": "2026-12-03",
+  "itens": [
+    {"id": "P1", "tipo": "pedido", "parte": "autora", "descricao": "Cobrança das parcelas", "origem": "ID 125573615", "chaves": ["improcedentes"], "status": "rejeitado", "onde": "mérito", "obs": ""},
+    {"id": "P2", "tipo": "prova", "parte": "autora", "descricao": "Prova testemunhal", "origem": "ID 139947697", "chaves": ["testemunhal"], "status": "rejeitado", "onde": "", "obs": ""},
+    {"id": "P3", "tipo": "acessorio", "parte": "autora", "descricao": "Litigância de má-fé da ré", "origem": "", "chaves": ["má-fé"], "status": "acolhido", "onde": "", "obs": ""},
+    {"id": "P4", "tipo": "processual", "parte": "ré", "descricao": "Impugnação ao valor da causa", "origem": "", "chaves": [], "status": "pendente", "onde": "", "obs": ""},
+    {"id": "P5", "tipo": "processual", "parte": "ré", "descricao": "Prioridade de tramitação", "origem": "", "chaves": [], "status": "fora", "onde": "", "obs": ""}
+  ]
+}

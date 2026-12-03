@@ -29,6 +29,14 @@ A pasta `data/gabinete/` não vai para o git, porque contém dados pessoais das 
 conhecimento do gabinete (Lei estadual 3.896/2016, calendário forense e precedentes conferidos)
 fica em `docs/gabinete/`.
 
+## Versão para o AssessorIA
+
+A pasta `assessoria/` traz a versão paralela para o AssessorIA, o sistema de IA do TJRO: Especialista,
+9 habilidades, Biblioteca e o recurso de conferências para o `executar_codigo`. Lá os autos vêm do PJe,
+a jurisprudência das ferramentas oficiais (sob protocolo) e os prazos do calendário oficial. Instalação,
+equivalências e o roteiro do piloto estão em `assessoria/README.md`. A versão para o Claude Code,
+descrita acima, não muda.
+
 ## Apoio opcional (estudo, nunca texto de minuta)
 
 | Recurso | Para quê |
